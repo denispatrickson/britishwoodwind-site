@@ -25,6 +25,10 @@ const SEC = {
 export default {
   async fetch(request, rawEnv) {
     const url = new URL(request.url);
+    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    if (!local && (url.protocol === 'http:' || request.headers.get('x-forwarded-proto') === 'http')) {
+      return Response.redirect('https://' + url.host + url.pathname + url.search, 301);
+    }
     try {
       if (url.pathname === '/jury' || url.pathname === '/jury/') return page(JURY_HTML);
       if (url.pathname === '/admin' || url.pathname === '/admin/') return page(ADMIN_HTML);
