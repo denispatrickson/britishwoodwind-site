@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS jurors (
   label TEXT NOT NULL,
   instrument TEXT NOT NULL,
   code_hash TEXT NOT NULL UNIQUE,
+  email TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS entries (
@@ -58,5 +59,13 @@ CREATE TABLE IF NOT EXISTS applications (
   waiver_note TEXT NOT NULL DEFAULT '',
   paid INTEGER NOT NULL DEFAULT 0,
   test INTEGER NOT NULL DEFAULT 0,
+  token TEXT NOT NULL DEFAULT '',
+  publish_ok INTEGER NOT NULL DEFAULT 0,
+  age_checked INTEGER NOT NULL DEFAULT 0,
+  results_sent TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS proofs (application_id INTEGER PRIMARY KEY, mime TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', data BLOB NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS subscribers (email TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS email_log (id INTEGER PRIMARY KEY AUTOINCREMENT, to_addr TEXT NOT NULL, subject TEXT NOT NULL, kind TEXT NOT NULL DEFAULT '', ref TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, error TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')));

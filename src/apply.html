@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /*COMMON*/
+input[type=file]{color:var(--fg);font-size:14px;max-width:100%}
 input[type=date],input[type=email],input[type=url]{width:100%;min-height:46px;padding:10px 14px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;font-size:16px;color:var(--hi);color-scheme:dark}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(28px,5vw,72px);align-items:start;padding-top:clamp(28px,5vw,56px);padding-bottom:80px;max-width:1280px;margin:0 auto}
 .intro h1{margin:0 0 18px;font-size:clamp(56px,8vw,104px);color:var(--fg)}
@@ -69,7 +70,7 @@ input[type=date],input[type=email],input[type=url]{width:100%;min-height:46px;pa
 <li><b>Video</b><span>One continuous take per piece, on YouTube as Unlisted, or on Vimeo</span></li>
 <li><b>Age group</b><span>Set by age on the closing date, <span id="closingtext">30 September 2027</span>
 <div class="groups"><div><strong>A</strong>12 and under</div><div><strong>B</strong>13 to 15</div><div><strong>C</strong>16 to 19</div><div><strong>D</strong>20 and over</div></div></span></li>
-<li><b>Questions</b><span>info@classicalsaxophone.org.uk</span></li>
+<li><b>Questions</b><span>info@britishwoodwind.com</span></li>
 </ul>
 </aside>
 
@@ -109,6 +110,7 @@ input[type=date],input[type=email],input[type=url]{width:100%;min-height:46px;pa
 <label class="check"><input type="checkbox" id="consent">I am the entrant’s parent or guardian. I agree to this entry and to the video being seen by the jury and the organiser only.</label>
 </div>
 </div>
+<div><label for="proof">Proof of age: a photo or PDF of a passport, birth certificate or school letter</label><input id="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><p class="hintline">Only the organiser sees it, and it is deleted once the age group is checked. You can also upload it later from your entry page.</p></div>
 <div><label for="teacher">Teacher’s name</label><input id="teacher" type="text" maxlength="100" placeholder="Optional"><p class="hintline">So that no juror marks their own pupil. Leave empty if you have no regular teacher.</p></div>
 </div>
 </div>
@@ -141,8 +143,9 @@ input[type=date],input[type=email],input[type=url]{width:100%;min-height:46px;pa
 </div>
 
 <div class="step">
-<label class="check"><input type="checkbox" id="agree">I agree to the competition rules, and I confirm that each piece is one continuous take recorded in the last 12 months.</label>
-<p class="privacy">Your details are used only to run the competition: to check the age group and conflicts of interest, and to send results. The jury never sees names. A reason for a fee waiver is seen only by the organiser and deleted with the entry. We keep entry details for 12 months after the results, and you can ask us to see, correct or delete them at info@classicalsaxophone.org.uk. The organiser is the Classical Saxophone Association, London.</p>
+<label class="check" style="margin-bottom:12px"><input type="checkbox" id="publish">If this entry wins a prize, the entrant’s name, country and award may be shown on the laureates page of this website (optional).</label>
+<label class="check"><input type="checkbox" id="agree">I agree to the <a href="/rules" target="_blank" rel="noopener">competition rules</a> and the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>, and I confirm that each piece is one continuous take recorded in the last 12 months.</label>
+<p class="privacy">Your details are used only to run the competition: to check the age group and conflicts of interest, and to send results. The jury never sees names. A reason for a fee waiver is seen only by the organiser and deleted with the entry. We keep entry details for 12 months after the results, and you can ask us to see, correct or delete them at info@britishwoodwind.com. The organiser is the Classical Saxophone Association, London.</p>
 <div class="trap" aria-hidden="true"><label for="website">Website</label><input id="website" type="text" tabindex="-1" autocomplete="off"></div>
 <div class="send"><button class="btn" type="submit" id="sendbtn">Send entry</button><p class="msg err" id="err" role="alert" hidden></p></div>
 </div>
@@ -157,10 +160,11 @@ input[type=date],input[type=email],input[type=url]{width:100%;min-height:46px;pa
 <ol>
 <li>Keep this number. The jury sees only this number, never your name.</li>
 <li id="donefee"></li>
-<li>We will email you to ask for proof of age (a passport, birth certificate or school letter).</li>
+<li id="doneage">Upload proof of age (a passport, birth certificate or school letter) on your entry page.</li>
+<li id="donemail">We have emailed you this number and a link to your private entry page.</li>
 <li>Keep the video link working until the results are published.</li>
 </ol>
-<div class="send"><button class="btn ghost" type="button" id="again">Enter another instrument</button><a class="btn ghost" href="/">Back to the site</a></div>
+<div class="send"><a class="btn" id="paynow" href="#" hidden>Pay £40 by card</a><a class="btn" id="portal" href="#">Open my entry page</a><button class="btn ghost" type="button" id="again">Enter another instrument</button><a class="btn ghost" href="/">Back to the site</a></div>
 </div>
 </section>
 </main>
@@ -210,13 +214,26 @@ $('af').addEventListener('submit', async e => {
     waiver_reason: (document.querySelector('input[name=reason]:checked') || {}).value || '',
     agree: $('agree').checked, website: $('website').value
   };
+  body.publish = $('publish').checked;
   try {
-    const r = await fetch('/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const fd = new FormData();
+    fd.append('data', JSON.stringify(body));
+    const pf = $('proof').files[0];
+    if (pf) {
+      const small = await shrink(pf);
+      if (small.size > 1800000) throw new Error('The proof of age file is too large. Use a photo, or a PDF under 1.8 MB.');
+      fd.append('proof', small);
+    }
+    const r = await fetch('/api/apply', { method: 'POST', body: fd });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
     $('donenum').textContent = j.code;
     $('donegroup').textContent = body.instrument + ', group ' + j.group + ' (' + j.groupName + ')' + (j.test ? '. Saved as a test entry.' : '.');
-    $('donefee').textContent = j.fee === 'waiver' ? 'We have your request to waive the fee and will reply by email. Nothing to pay for now.' : 'We will email you a link to pay the £40 entry fee.';
+    $('donefee').textContent = j.fee === 'waiver' ? 'We have your request to waive the fee and will reply by email. Nothing to pay for now.' : j.payLink ? 'Pay the £40 entry fee by card with the button below.' : 'We will email you a link to pay the £40 entry fee.';
+    $('paynow').hidden = !j.payLink; if (j.payLink) $('paynow').href = j.payLink;
+    $('portal').href = j.portal;
+    $('doneage').textContent = j.proof ? 'We have your proof of age. Thank you.' : 'Upload proof of age (a passport, birth certificate or school letter) on your entry page.';
+    $('donemail').textContent = j.emailed ? 'We have emailed you this number and a link to your private entry page.' : 'Keep your entry page link: open it with the button below and bookmark it.';
     $('donewhen').textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     $('af').hidden = true; $('testbanner').hidden = true; $('done').hidden = false;
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -225,8 +242,19 @@ $('af').addEventListener('submit', async e => {
   } finally { btn.disabled = false; btn.textContent = 'Send entry'; }
 });
 
+async function shrink(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return file;
+  const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
+  return blob ? new File([blob], 'proof.jpg', { type: 'image/jpeg' }) : file;
+}
+
 $('again').addEventListener('click', () => {
-  for (const id of ['programme', 'video', 'note']) $(id).value = '';
+  for (const id of ['programme', 'video', 'note', 'proof']) $(id).value = '';
   $('done').hidden = true; $('af').hidden = false; $('testbanner').hidden = !!info.open || !info.organiser;
   window.scrollTo({ top: 0 });
 });

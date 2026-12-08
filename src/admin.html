@@ -33,7 +33,7 @@ tr:last-child td{border-bottom:0}
 td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td.act{white-space:nowrap;text-align:right}
 td.act .btn{margin-left:6px}
-#arows td:nth-child(1),#arows td:nth-child(9){white-space:nowrap}
+#arows td:nth-child(1),#arows td:nth-child(10),#arows td:nth-child(8){white-space:nowrap}
 .award{font-weight:500;color:var(--hi)}
 .award.first{color:var(--acc)}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:80px}
@@ -57,8 +57,9 @@ td.act .btn{margin-left:6px}
 <section class="login" id="login" hidden>
 <h1 class="cond">Organiser<br><span class="acc">panel</span></h1>
 <form id="lf" novalidate>
-<div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
-<button class="btn" type="submit">Log in</button>
+<div id="pwbox"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+<div id="codebox2" hidden><label for="otp">Code from the email sent to <span id="otpto"></span></label><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></div>
+<button class="btn" type="submit" id="loginbtn">Log in</button>
 <p class="msg err" id="lerr" role="alert" hidden></p>
 </form>
 </section>
@@ -73,6 +74,7 @@ td.act .btn{margin-left:6px}
 <button type="button" role="tab" data-tab="jurors" aria-selected="false">Jurors</button>
 <button type="button" role="tab" data-tab="entries" aria-selected="false">Entries</button>
 <button type="button" role="tab" data-tab="results" aria-selected="false">Results</button>
+<button type="button" role="tab" data-tab="settings" aria-selected="false">Settings and emails</button>
 </nav>
 
 <div class="view pad" id="v-applications">
@@ -84,7 +86,7 @@ td.act .btn{margin-left:6px}
 <a class="btn ghost sm" href="/api/admin/export?type=applications">Download (CSV)</a>
 </div>
 <p class="hint" id="apphint">Each entry from the form appears here with the entrant's details. Jurors get the same entry under its number only. While entries are closed, you can still send test entries from the form because you are logged in; they are marked Test. Age groups are worked out from the date of birth on the closing date.</p>
-<div class="scroll"><table><thead><tr><th>Entry ID</th><th>Entrant</th><th>Group</th><th>Country</th><th>Email</th><th>Teacher</th><th>Fee</th><th>Video</th><th>Received</th><th></th></tr></thead><tbody id="arows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Entry ID</th><th>Entrant</th><th>Group</th><th>Country</th><th>Email</th><th>Teacher</th><th>Fee</th><th>Age proof</th><th>Video</th><th>Received</th><th></th></tr></thead><tbody id="arows"></tbody></table></div>
 </div>
 
 <div class="view pad" id="v-jurors" hidden>
@@ -95,6 +97,8 @@ td.act .btn{margin-left:6px}
 <div><label for="jname">Name</label><input id="jname" type="text" maxlength="80" placeholder="Full name" required></div>
 <div><label for="jlabel">Label shown on reports</label><input id="jlabel" type="text" maxlength="40" value="Juror A" required></div>
 <div><label for="jinst">Instrument</label><select id="jinst"></select></div>
+<div><label for="jemail">Email (to send the code and instructions)</label><input id="jemail" type="text" inputmode="email" maxlength="120" placeholder="name@example.com"></div>
+<label class="hint" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="jsend" checked style="width:auto;min-height:0">Email the code and instructions now</label>
 <button class="btn" type="submit">Add juror</button>
 <p class="msg" id="jmsg" role="status" hidden></p>
 </form>
@@ -105,7 +109,7 @@ td.act .btn{margin-left:6px}
 </div>
 </div>
 <div>
-<div class="scroll"><table><thead><tr><th>Label</th><th>Name</th><th>Instrument</th><th>Marked</th><th></th></tr></thead><tbody id="jrows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Label</th><th>Name</th><th>Instrument</th><th>Email</th><th>Marked</th><th></th></tr></thead><tbody id="jrows"></tbody></table></div>
 </div>
 </div>
 </div>
@@ -133,10 +137,36 @@ td.act .btn{margin-left:6px}
 <label for="rfilter" style="margin:0">Show</label><select id="rfilter"></select>
 <a class="btn ghost sm" href="/api/admin/export?type=results">Download results (CSV)</a>
 <a class="btn ghost sm" href="/api/admin/export?type=scores">Download all marks and comments (CSV)</a>
-<a class="btn sm" id="alldip" href="/admin/diplomas" target="_blank" rel="noopener">All diplomas (PDF)</a>
+<a class="btn ghost sm" id="alldip" href="/admin/diplomas" target="_blank" rel="noopener">All diplomas (PDF)</a>
+<button class="btn sm" id="sendres" type="button">Email results to entrants</button>
+<span class="msg" id="resmsg" hidden></span>
 </div>
 <p class="hint">A juror who knows an entrant, for example their own pupil, declares a conflict and does not mark that entry; its average comes from the other jurors. Each juror's mark is the average of four criteria out of 10. The result is the average of the jurors' marks. Awards go by points: 9.0 and above First Prize, 8.0 Second, 7.0 Third, 6.0 Diploma, below 6.0 Certificate of Participation.</p>
 <div class="scroll"><table><thead><tr><th>Entry ID</th><th>Instrument</th><th>Group</th><th class="num">Jurors</th><th class="num">Average /10</th><th>Award</th><th class="num">Sound</th><th class="num">Technique</th><th class="num">Musicianship</th><th class="num">Artistry</th><th>Documents</th></tr></thead><tbody id="rrows"></tbody></table></div>
+</div>
+<div class="view pad" id="v-settings" hidden>
+<div class="grid2">
+<div class="box">
+<h2>Settings</h2>
+<form class="form" id="sf" novalidate>
+<div><label for="s_org">Your email for login codes and new-entry notices</label><input id="s_org" type="text" inputmode="email" maxlength="120"></div>
+<div><label for="s_pay">Stripe payment link for the £40 fee</label><input id="s_pay" type="text" maxlength="300" placeholder="https://buy.stripe.com/..."><p class="hint" style="margin-top:6px">Create a £40 Payment Link in Stripe and paste it here. Each entrant gets it with their entry number attached, so you can see who paid.</p></div>
+<label class="hint" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="s_pub" style="width:auto;min-height:0">Show the laureates page (britishwoodwind.com/laureates)</label>
+<label class="hint" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="s_2fa" style="width:auto;min-height:0">Ask for an emailed code at every organiser login (recommended)</label>
+<button class="btn" type="submit">Save settings</button>
+<p class="msg" id="smsg" role="status" hidden></p>
+</form>
+</div>
+<div>
+<div class="box" style="margin-bottom:18px">
+<h2>Notify list</h2>
+<p class="hint" id="subcount"></p>
+<a class="btn ghost sm" href="/api/admin/export?type=subscribers">Download (CSV)</a>
+</div>
+<h2 style="margin:0 0 10px;font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:26px;color:var(--hi)">Emails sent</h2>
+<div class="scroll"><table><thead><tr><th>When</th><th>To</th><th>Subject</th><th>Status</th></tr></thead><tbody id="mrows"></tbody></table></div>
+</div>
+</div>
 </div>
 </section>
 </main>
@@ -159,17 +189,35 @@ function showLogin() { $('app').hidden = true; $('login').hidden = false; $('log
 function td(text, cls) { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text; return c; }
 function say(el, text, ok) { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); el.hidden = false; }
 
+let otpStep = false;
 $('lf').addEventListener('submit', async e => {
   e.preventDefault(); $('lerr').hidden = true;
-  try { await call('/api/admin/login', { password: $('pw').value }); $('pw').value = ''; await load(); }
-  catch (err) { $('lerr').textContent = err.message; $('lerr').hidden = false; }
+  try {
+    if (!otpStep) {
+      const res = await call('/api/admin/login', { password: $('pw').value });
+      $('pw').value = '';
+      if (res.step === 'code') {
+        otpStep = true; $('pwbox').hidden = true; $('codebox2').hidden = false; $('otpto').textContent = res.to; $('loginbtn').textContent = 'Confirm';
+        if (res.devCode) $('otp').value = res.devCode;
+        setTimeout(() => $('otp').focus(), 0); return;
+      }
+    } else {
+      await call('/api/admin/login/code', { code: $('otp').value });
+    }
+    otpStep = false; $('pwbox').hidden = false; $('codebox2').hidden = true; $('otp').value = ''; $('loginbtn').textContent = 'Log in';
+    await load();
+  } catch (err) {
+    $('lerr').textContent = err.message; $('lerr').hidden = false;
+    if (/expired|password again/i.test(err.message)) { otpStep = false; $('pwbox').hidden = false; $('codebox2').hidden = true; $('loginbtn').textContent = 'Log in'; }
+  }
 });
 $('logout').addEventListener('click', async () => { await call('/api/logout', { role: 'admin' }).catch(() => {}); showLogin(); });
 
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
   tab = b.dataset.tab;
   document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
-  for (const v of ['applications', 'jurors', 'entries', 'results']) $('v-' + v).hidden = v !== tab;
+  for (const v of ['applications', 'jurors', 'entries', 'results', 'settings']) $('v-' + v).hidden = v !== tab;
+  if (tab === 'settings') loadSettings();
   if (tab === 'results') loadResults();
   if (tab === 'applications') loadApps();
 }));
@@ -202,10 +250,35 @@ $('closingbtn').addEventListener('click', async () => {
   catch (err) { alert(err.message); }
 });
 
+async function loadSettings() {
+  st = await call('/api/admin/state');
+  $('s_org').value = st.settings.organiser_email || '';
+  $('s_pay').value = st.settings.payment_link || '';
+  $('s_pub').checked = !!st.settings.results_public;
+  $('s_2fa').checked = !!st.settings.two_step;
+  $('subcount').textContent = st.subscribers + (st.subscribers === 1 ? ' person has' : ' people have') + ' asked to be told when entries open.';
+  const res = await call('/api/admin/emails');
+  const tb = $('mrows'); tb.innerHTML = '';
+  if (!res.emails.length) { const r = tb.insertRow(); const c = td('No emails yet.', 'empty'); c.colSpan = 4; r.append(c); return; }
+  for (const m of res.emails) {
+    const r = document.createElement('tr');
+    const stc = td(m.status === 'sent' || m.status === 'local' ? 'Sent' : 'Failed');
+    if (m.status === 'failed') { stc.style.color = 'var(--bad)'; stc.title = m.error; const d = document.createElement('div'); d.className = 'small'; d.textContent = m.error; stc.append(d); }
+    r.append(td(m.created_at.slice(0, 16)), td(m.to_addr), td(m.subject), stc); tb.append(r);
+  }
+}
+$('sf').addEventListener('submit', async e => {
+  e.preventDefault(); $('smsg').hidden = true;
+  try {
+    await call('/api/admin/settings', { organiser_email: $('s_org').value, payment_link: $('s_pay').value, results_public: $('s_pub').checked, two_step: $('s_2fa').checked });
+    await load(); say($('smsg'), 'Saved.', true);
+  } catch (err) { say($('smsg'), err.message); }
+});
+
 async function loadApps() {
   const res = await call('/api/admin/applications');
   const tb = $('arows'); tb.innerHTML = '';
-  if (!res.applications.length) { const r = tb.insertRow(); const c = td('No entries yet. They appear here as soon as someone sends the entry form.', 'empty'); c.colSpan = 10; r.append(c); return; }
+  if (!res.applications.length) { const r = tb.insertRow(); const c = td('No entries yet. They appear here as soon as someone sends the entry form.', 'empty'); c.colSpan = 11; r.append(c); return; }
   for (const a of res.applications) {
     const r = document.createElement('tr');
     const code = td(a.code); if (a.test) { const p = document.createElement('span'); p.className = 'pill draft'; p.style.marginLeft = '8px'; p.textContent = 'Test'; code.append(p); }
@@ -222,7 +295,18 @@ async function loadApps() {
     if (a.fee === 'waiver') { const n = document.createElement('div'); n.className = 'small'; n.style.marginTop = '4px'; n.textContent = (res.reasons[a.waiver_reason] || '') + (a.waiver_note ? ': ' + a.waiver_note : ''); fee.append(n); }
     const v = document.createElement('td');
     if (a.video_url) { const l = document.createElement('a'); l.href = a.video_url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Open'; v.append(l); } else v.textContent = '–';
-    r.append(code, who, td(a.age_group), td(a.country), td(a.email), td(a.teacher || '–'), fee, v, td((a.created_at || '').slice(0, 16)));
+    const age = document.createElement('td');
+    if (a.age_checked) { const p2 = document.createElement('span'); p2.className = 'pill done'; p2.textContent = 'Checked'; age.append(p2); }
+    else if (a.proof) {
+      const l = document.createElement('a'); l.href = '/admin/proof?id=' + a.id; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'View'; l.className = 'btn ghost sm';
+      const ck = document.createElement('button'); ck.type = 'button'; ck.className = 'btn sm'; ck.textContent = 'Checked'; ck.style.marginLeft = '6px';
+      ck.addEventListener('click', async () => { if (!confirm('Mark the age as checked? The file is then deleted.')) return; await call('/api/admin/applications/age', { id: a.id, checked: true }); loadApps(); });
+      age.append(l, ck);
+    } else { const p2 = document.createElement('span'); p2.className = 'pill draft'; p2.textContent = 'Not received'; age.append(p2); }
+    if (a.publish_ok) { const n = document.createElement('div'); n.className = 'small'; n.style.marginTop = '4px'; n.textContent = 'May publish name'; who.append(n); }
+    if (a.results_sent) { const n = document.createElement('div'); n.className = 'small'; n.style.marginTop = '4px'; n.textContent = 'Results emailed ' + a.results_sent.slice(0, 10); who.append(n); }
+    const page = document.createElement('a'); page.href = '/entry?t=' + a.token; page.target = '_blank'; page.rel = 'noopener'; page.textContent = 'Entrant’s page'; page.className = 'small'; page.style.display = 'block'; page.style.marginTop = '4px'; who.append(page);
+    r.append(code, who, td(a.age_group), td(a.country), td(a.email), td(a.teacher || '–'), fee, age, v, td((a.created_at || '').slice(0, 16)));
     const act = document.createElement('td'); act.className = 'act';
     if (a.fee === 'waiver' && a.waiver_status === 'requested') {
       for (const [label, status, cls] of [['Approve waiver', 'approved', 'btn sm'], ['Decline', 'declined', 'btn ghost sm']]) {
@@ -256,14 +340,30 @@ $('lockbtn').addEventListener('click', async () => {
 
 function renderJurors() {
   const tb = $('jrows'); tb.innerHTML = '';
-  if (!st.jurors.length) { const r = tb.insertRow(); const c = td('No jurors yet. Add the first one on the left.', 'empty'); c.colSpan = 5; r.append(c); return; }
+  if (!st.jurors.length) { const r = tb.insertRow(); const c = td('No jurors yet. Add the first one on the left.', 'empty'); c.colSpan = 6; r.append(c); return; }
   for (const j of st.jurors) {
     const r = document.createElement('tr');
     r.append(td(j.label), td(j.name), td(j.instrument));
+    const em = document.createElement('td');
+    const eb = document.createElement('button'); eb.type = 'button'; eb.className = 'btn ghost sm'; eb.textContent = j.email || 'Add email';
+    eb.addEventListener('click', async () => {
+      const v = prompt('Email address for ' + j.name, j.email || '');
+      if (v === null) return;
+      try { await call('/api/admin/jurors/email', { id: j.id, email: v.trim() }); await load(); } catch (err) { alert(err.message); }
+    });
+    em.append(eb); r.append(em);
     const p = document.createElement('td'); const w = document.createElement('div'); w.className = 'prog';
     const bar = document.createElement('div'); bar.className = 'bar'; const i = document.createElement('i'); i.style.width = j.total ? (j.done / j.total * 100) + '%' : '0'; bar.append(i);
     const t = document.createElement('span'); t.textContent = j.done + ' of ' + j.total + (j.recused ? ' (' + j.recused + ' conflict' + (j.recused > 1 ? 's' : '') + ')' : ''); w.append(bar, t); p.append(w); r.append(p);
     const a = document.createElement('td'); a.className = 'act';
+    const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'btn sm'; sb.textContent = 'Email code';
+    sb.addEventListener('click', async () => {
+      if (!j.email) return alert('Add ' + j.name + '’s email first.');
+      if (!confirm('Send ' + j.name + ' a new access code and the instructions by email? The old code stops working.')) return;
+      try { const res = await call('/api/admin/jurors/send', { id: j.id }); showCode(res.name, res.code); say($('jmsg'), res.emailed ? 'Emailed to ' + j.email + '.' : 'Not emailed: ' + res.error + ' Give the juror the code yourself.', res.emailed); }
+      catch (err) { alert(err.message); }
+    });
+    a.append(sb);
     const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn ghost sm'; nb.textContent = 'New code';
     nb.addEventListener('click', async () => {
       if (!confirm('Make a new code for ' + j.name + '? The old code stops working.')) return;
@@ -286,9 +386,11 @@ function showCode(name, code) {
 $('jf').addEventListener('submit', async e => {
   e.preventDefault(); $('jmsg').hidden = true;
   try {
-    const res = await call('/api/admin/jurors', { name: $('jname').value, label: $('jlabel').value, instrument: $('jinst').value });
+    const res = await call('/api/admin/jurors', { name: $('jname').value, label: $('jlabel').value, instrument: $('jinst').value, email: $('jemail').value, send: $('jsend').checked });
     showCode(res.name, res.code);
-    $('jname').value = '';
+    if (res.emailed === true) say($('jmsg'), 'The code and instructions were emailed to ' + $('jemail').value + '.', true);
+    else if (res.emailed === false) say($('jmsg'), 'Not emailed: ' + res.emailError + ' Give the juror the code yourself.');
+    $('jname').value = ''; $('jemail').value = '';
     const m = $('jlabel').value.match(/^(.*?)([A-Y])$/);
     if (m) $('jlabel').value = m[1] + String.fromCharCode(m[2].charCodeAt(0) + 1);
     await load();
@@ -361,6 +463,15 @@ async function loadResults() {
     tb.append(r);
   }
 }
+$('sendres').addEventListener('click', async () => {
+  if (!confirm('Email the results to every entrant whose entry has marks from all its jurors? Each email has a private link to the diploma and jury report. Entrants who already got their results are skipped.')) return;
+  $('sendres').disabled = true;
+  try {
+    const res = await call('/api/admin/results/send', {});
+    say($('resmsg'), res.sent + ' sent, ' + res.skipped + ' skipped (not fully marked, or already sent)' + (res.failed ? ', ' + res.failed + ' failed: ' + res.error : '.'), !res.failed);
+  } catch (err) { say($('resmsg'), err.message); }
+  finally { $('sendres').disabled = false; }
+});
 $('rfilter').addEventListener('change', () => { $('alldip').href = '/admin/diplomas' + ($('rfilter').value ? '?instrument=' + encodeURIComponent($('rfilter').value) : ''); loadResults(); });
 
 load().catch(() => showLogin());

@@ -16,3 +16,6 @@ run_worker_first = true
 binding = "DB"
 database_name = "bwmc"
 database_id = "e948e911-60e7-4b3d-8c96-fc9e69602306"
+
+[[send_email]]
+name = "EMAIL"

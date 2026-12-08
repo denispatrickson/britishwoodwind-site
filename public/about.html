@@ -173,10 +173,12 @@ footer p{margin:0;max-width:560px}
 .back{display:inline-block;margin-top:30px}
 @media(max-width:820px){.prog .row,.people .row{grid-template-columns:minmax(0,1fr);gap:6px}.prog .d{text-align:left}.chair .who{position:static!important}}
 @media(max-width:600px){.trio{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}.trio figcaption{font-size:12px}}
+footer .flinks a{color:var(--fg)}
+footer .flinks a:hover{color:var(--acc)}
 </style>
 </head>
 <body>
-<div class="strip pad">Entries for the first edition open soon. <a href="./#notify">Get notified</a></div>
+<div class="strip pad" data-strip>Entries for the first edition open soon. <a href="./#notify">Get notified</a></div>
 
 <div class="top pad">
 <nav class="navbox" aria-label="Main">
@@ -189,7 +191,7 @@ footer p{margin:0;max-width:560px}
 <a class="l" href="./#guides">Guides</a>
 <a class="l" href="about.html" aria-current="page" style="color:var(--acc)">About</a>
 </nav>
-<a class="btn" href="./#notify">Register interest</a>
+<a class="btn" data-cta href="./#notify">Register interest</a>
 </div>
 
 <header class="ahero pad" id="top">
@@ -233,7 +235,7 @@ footer p{margin:0;max-width:560px}
 <div class="two">
 <div>
 <p>Every entrant receives marks and written comments from teachers who hold posts at UK conservatoires. For many young players this is the first time a professor has listened to them closely.</p>
-<p>The competition is held online so that the only cost is the entry fee, and the fee is waived for anyone who asks. Players outside London and outside the conservatoire system can take part on equal terms.</p>
+<p>The competition is held online so that the only cost is the entry fee, and the fee is waived for entrants in financial hardship, from lower-income countries, and for orphans and children in care. Players outside London and outside the conservatoire system can take part on equal terms.</p>
 </div>
 <ul class="rows">
 <li class="row"><span class="d">Organiser</span><span class="m">Classical Saxophone Association, London</span></li>
@@ -284,14 +286,14 @@ footer p{margin:0;max-width:560px}
 <p class="big">Young people take part in our competition, so safeguarding is a standing duty of the trustees.</p>
 <div class="cols3">
 <div><h4>Our policy</h4><p>The trustees have adopted a written safeguarding policy. Anyone who works with under-18s at our events holds an enhanced DBS check and accepts the policy before they begin.</p></div>
-<div><h4>If you have a concern</h4><p>Contact our Designated Safeguarding Lead at info@classicalsaxophone.org.uk. If a child or adult is in immediate danger, call 999.</p></div>
+<div><h4>If you have a concern</h4><p>Contact our Designated Safeguarding Lead at info@britishwoodwind.com. If a child or adult is in immediate danger, call 999.</p></div>
 <div><h4>Charity status</h4><p>The Association has applied to register as a charity (CIO) with the Charity Commission for England and Wales. Registration is not yet confirmed.</p></div>
 </div>
 </section>
 
 <section id="contact" class="pad" style="border-bottom:0">
 <p class="label"><b>07</b> Contact</p>
-<a class="mail" href="mailto:info@classicalsaxophone.org.uk">info@classicalsaxophone.org.uk</a>
+<a class="mail" href="mailto:info@britishwoodwind.com">info@britishwoodwind.com</a>
 <p class="small" style="margin:14px 0 0">For entries, the fee waiver, press and partnerships.</p>
 <a class="btn back" href="./">Back to the competition</a>
 </section>
@@ -300,6 +302,15 @@ footer p{margin:0;max-width:560px}
 <footer class="pad">
 <p>© British Woodwind Music Competition. Organised by the <a href="https://classicalsaxophone.org.uk/">Classical Saxophone Association</a>, London, United Kingdom.</p>
 <p>The Classical Saxophone Association has applied to register as a charity (CIO) with the Charity Commission for England and Wales. Registration pending.</p>
+<p class="flinks"><a href="/rules">Rules</a> · <a href="/privacy">Privacy</a> · <a href="/safeguarding">Safeguarding</a> · <a href="/laureates">Laureates</a> · <a href="/jury">Jury login</a></p>
 </footer>
+<script>
+fetch('/api/apply/info').then(r => r.json()).then(d => {
+  if (!d.open) return;
+  document.querySelectorAll('[data-cta]').forEach(a => { a.href = '/apply'; a.textContent = 'Enter now'; });
+  const s = document.querySelector('[data-strip]');
+  if (s) s.innerHTML = 'Entries are open. <a href="/apply">Enter the competition</a>';
+}).catch(() => {});
+</script>
 </body>
 </html>
