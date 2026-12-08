@@ -39,3 +39,24 @@ CREATE TABLE IF NOT EXISTS attempts (
   n INTEGER NOT NULL,
   t INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  entry_id INTEGER UNIQUE,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  dob TEXT NOT NULL,
+  country TEXT NOT NULL,
+  email TEXT NOT NULL,
+  parent_name TEXT NOT NULL DEFAULT '',
+  teacher TEXT NOT NULL DEFAULT '',
+  instrument TEXT NOT NULL,
+  age_group TEXT NOT NULL,
+  fee TEXT NOT NULL,
+  waiver_reason TEXT NOT NULL DEFAULT '',
+  waiver_status TEXT NOT NULL DEFAULT '',
+  waiver_note TEXT NOT NULL DEFAULT '',
+  paid INTEGER NOT NULL DEFAULT 0,
+  test INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

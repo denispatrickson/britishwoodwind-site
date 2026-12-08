@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Enter · British Woodwind Music Competition</title>
+<meta name="description" content="Entry form for the British Woodwind Music Competition: flute, clarinet and saxophone, judged online by video.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230e0e0e'/%3E%3Ctext x='32' y='48' font-family='Impact,sans-serif' font-size='42' text-anchor='middle' fill='%23f5a300'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*COMMON*/
+input[type=date],input[type=email],input[type=url]{width:100%;min-height:46px;padding:10px 14px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;font-size:16px;color:var(--hi);color-scheme:dark}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(28px,5vw,72px);align-items:start;padding-top:clamp(28px,5vw,56px);padding-bottom:80px;max-width:1280px;margin:0 auto}
+.intro h1{margin:0 0 18px;font-size:clamp(56px,8vw,104px);color:var(--fg)}
+.intro p{margin:0 0 14px;color:var(--fg);max-width:46ch}
+.facts{margin:26px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.facts li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.facts b{font-weight:500;color:var(--dim)}
+.groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+.groups div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--dim)}
+.groups strong{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;color:var(--acc);line-height:1}
+.card{border:1px solid var(--line);background:var(--bg2);border-radius:14px;padding:clamp(20px,3vw,34px)}
+.card h2{margin:0 0 6px;font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:26px;color:var(--hi)}
+.step{margin:0 0 26px;padding-bottom:26px;border-bottom:1px solid var(--line)}
+.step:last-of-type{border-bottom:0;padding-bottom:0}
+.step .sub{margin:0 0 16px;font-size:14px;color:var(--dim)}
+.fields{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.choice label,.fee>label{position:relative;display:flex;align-items:center;gap:10px;margin:0;min-height:54px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--hi);font-size:15px;cursor:pointer}
+.choice input,.fee>label input{accent-color:var(--acc);width:18px;height:18px;margin:0}
+.choice label:has(input:checked),.fee>label:has(input:checked){border-color:var(--acc);background:#1d1708}
+.fee{display:grid;gap:10px}
+.fee small{display:block;color:var(--dim);font-size:13px}
+.hintline{margin:6px 0 0;font-size:13px;color:var(--dim)}
+.hintline.on{color:var(--acc)}
+.check{display:flex;gap:12px;align-items:flex-start;margin:0;font-size:14px;color:var(--fg);cursor:pointer}
+.check input{accent-color:var(--acc);width:20px;height:20px;margin:1px 0 0;flex:none}
+.privacy{font-size:13px;color:var(--dim);margin:14px 0 0}
+.send{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:24px}
+.banner{margin:0 0 18px;padding:12px 16px;border:1px solid #5a4a1f;background:#1d1708;color:var(--acc);font-size:14px;border-radius:10px}
+.done h2{font-size:clamp(40px,6vw,64px);margin:0 0 10px;line-height:.95}
+.num{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(48px,8vw,84px);letter-spacing:.03em;color:var(--acc);line-height:1;margin:14px 0 8px}
+.done ol{margin:18px 0 0;padding-left:20px;color:var(--fg)}
+.done li{margin:0 0 8px}
+.reasons{border:1px solid var(--line);border-radius:10px;padding:12px 16px 14px;margin:0;display:grid;gap:10px}
+.reasons legend{font-size:13px;color:var(--dim);padding:0 6px}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.intro p{max-width:none}}
+@media(max-width:560px){.choice{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}.groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="strip pad">British Woodwind Music Competition · first edition · judged online by video</div>
+<header class="top pad">
+<a class="word" href="/">British Woodwind<br><span>Music Competition</span></a>
+<div class="who"><a class="btn ghost sm" href="/">Back to the site</a></div>
+</header>
+
+<main class="wrap pad">
+<aside class="intro">
+<h1 class="cond">Enter the<br><span class="acc">competition</span></h1>
+<p>Fill in this form once for each instrument you enter. You get your entry number straight away. The jury sees only that number, never your name.</p>
+<ul class="facts">
+<li><b>Instruments</b><span>Saxophone, flute or clarinet</span></li>
+<li><b>Fee</b><span>£40 per entry. Waived for entrants in financial hardship, from lower-income countries, and for orphans and children in care.</span></li>
+<li><b>Video</b><span>One continuous take per piece, on YouTube as Unlisted, or on Vimeo</span></li>
+<li><b>Age group</b><span>Set by age on the closing date, <span id="closingtext">30 September 2027</span>
+<div class="groups"><div><strong>A</strong>12 and under</div><div><strong>B</strong>13 to 15</div><div><strong>C</strong>16 to 19</div><div><strong>D</strong>20 and over</div></div></span></li>
+<li><b>Questions</b><span>info@classicalsaxophone.org.uk</span></li>
+</ul>
+</aside>
+
+<section>
+<p class="banner" id="testbanner" hidden>Entries are closed to the public. You are logged in as the organiser, so anything you send here is saved as a test entry.</p>
+
+<div class="card" id="closed" hidden>
+<h2>Entries are not open yet</h2>
+<p style="margin:0 0 16px;color:var(--fg)">Entries for the first edition open in September 2027. Leave your email on the main page and we will tell you the day they open.</p>
+<a class="btn" href="/#notify">Get notified</a>
+</div>
+
+<form class="card" id="af" novalidate hidden>
+<div class="step">
+<h2>1. Instrument</h2>
+<p class="sub">One entry per instrument. To enter two instruments, send this form twice.</p>
+<div class="choice" role="radiogroup" aria-label="Instrument">
+<label><input type="radio" name="instrument" value="Saxophone" checked>Saxophone</label>
+<label><input type="radio" name="instrument" value="Flute">Flute</label>
+<label><input type="radio" name="instrument" value="Clarinet">Clarinet</label>
+</div>
+</div>
+
+<div class="step">
+<h2>2. Entrant</h2>
+<p class="sub">Only the organiser sees these details.</p>
+<div class="fields">
+<div><label for="name">Entrant’s full name</label><input id="name" type="text" autocomplete="name" maxlength="100" required></div>
+<div class="two">
+<div><label for="dob">Date of birth</label><input id="dob" type="date" min="1925-01-01" required><p class="hintline" id="grouphint">Your age group appears here.</p></div>
+<div><label for="country">Country</label><input id="country" type="text" autocomplete="country-name" maxlength="60" required></div>
+</div>
+<div><label for="email">Email for all messages about this entry</label><input id="email" type="email" autocomplete="email" maxlength="120" required><p class="hintline">For an entrant under 18, use the parent’s or guardian’s email.</p></div>
+<div id="parentbox" hidden>
+<div class="fields">
+<div><label for="parent">Parent or guardian’s full name</label><input id="parent" type="text" maxlength="100"></div>
+<label class="check"><input type="checkbox" id="consent">I am the entrant’s parent or guardian. I agree to this entry and to the video being seen by the jury and the organiser only.</label>
+</div>
+</div>
+<div><label for="teacher">Teacher’s name</label><input id="teacher" type="text" maxlength="100" placeholder="Optional"><p class="hintline">So that no juror marks their own pupil. Leave empty if you have no regular teacher.</p></div>
+</div>
+</div>
+
+<div class="step">
+<h2>3. Programme and video</h2>
+<p class="sub">Do not show or say your name, school or teacher in the video or its title.</p>
+<div class="fields">
+<div><label for="programme">Programme, one piece per line</label><textarea id="programme" maxlength="600" placeholder="Alexander Glazunov, Concerto in E-flat, Op. 109 (opening section)&#10;Paul Bonneau, Caprice en forme de valse" required></textarea></div>
+<div><label for="video">Video link</label><input id="video" type="url" inputmode="url" maxlength="400" placeholder="https://youtu.be/..." required></div>
+</div>
+</div>
+
+<div class="step">
+<h2>4. Entry fee</h2>
+<p class="sub">We waive the fee so that money never stops a good player from entering. No documents are needed, and the reason is seen only by the organiser.</p>
+<div class="fee">
+<label><input type="radio" name="fee" value="pay" checked><span>Pay the £40 fee<small>We email you a payment link.</small></span></label>
+<label><input type="radio" name="fee" value="waiver"><span>Ask for the fee to be waived<small>We reply by email. Your entry is judged on exactly the same terms.</small></span></label>
+<div id="waiverbox" hidden>
+<fieldset class="reasons"><legend>Reason</legend>
+<label class="check"><input type="radio" name="reason" value="income">Low family income or financial hardship</label>
+<label class="check"><input type="radio" name="reason" value="country">Living in a lower-income country</label>
+<label class="check"><input type="radio" name="reason" value="care">Orphan, child in care or care leaver</label>
+<label class="check"><input type="radio" name="reason" value="other">Another similar reason</label>
+</fieldset>
+<label for="note" style="margin-top:12px">In one line (needed for another reason, optional otherwise)</label><input id="note" type="text" maxlength="200">
+</div>
+</div>
+</div>
+
+<div class="step">
+<label class="check"><input type="checkbox" id="agree">I agree to the competition rules, and I confirm that each piece is one continuous take recorded in the last 12 months.</label>
+<p class="privacy">Your details are used only to run the competition: to check the age group and conflicts of interest, and to send results. The jury never sees names. A reason for a fee waiver is seen only by the organiser and deleted with the entry. We keep entry details for 12 months after the results, and you can ask us to see, correct or delete them at info@classicalsaxophone.org.uk. The organiser is the Classical Saxophone Association, London.</p>
+<div class="trap" aria-hidden="true"><label for="website">Website</label><input id="website" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="send"><button class="btn" type="submit" id="sendbtn">Send entry</button><p class="msg err" id="err" role="alert" hidden></p></div>
+</div>
+</form>
+
+<div class="card done" id="done" hidden>
+<p class="label"><b>Entry received</b><span id="donewhen"></span></p>
+<h2 class="cond">Thank you</h2>
+<p style="margin:0;color:var(--fg)">Your entry number:</p>
+<span class="num" id="donenum"></span>
+<p style="margin:0;color:var(--fg)" id="donegroup"></p>
+<ol>
+<li>Keep this number. The jury sees only this number, never your name.</li>
+<li id="donefee"></li>
+<li>We will email you to ask for proof of age (a passport, birth certificate or school letter).</li>
+<li>Keep the video link working until the results are published.</li>
+</ol>
+<div class="send"><button class="btn ghost" type="button" id="again">Enter another instrument</button><a class="btn ghost" href="/">Back to the site</a></div>
+</div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let info = { open: false, organiser: false, closing: '2027-09-30' };
+
+const longDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
+function ageOn(dob, on) {
+  const [y, m, d] = dob.split('-').map(Number), [Y, M, D] = on.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return Y - y - ((M < m || (M === m && D < d)) ? 1 : 0);
+}
+const groupOf = a => a <= 12 ? ['A', '12 and under'] : a <= 15 ? ['B', '13 to 15'] : a <= 19 ? ['C', '16 to 19'] : ['D', '20 and over'];
+
+function updateAge() {
+  const v = $('dob').value, h = $('grouphint');
+  const a = v ? ageOn(v, info.closing) : null;
+  if (a === null || a < 4 || a > 100) { h.textContent = v ? 'Please check the date of birth.' : 'Your age group appears here.'; h.className = 'hintline'; $('parentbox').hidden = true; return; }
+  const [g, n] = groupOf(a);
+  h.textContent = 'Group ' + g + ' (' + n + '): age ' + a + ' on the closing date.'; h.className = 'hintline on';
+  $('parentbox').hidden = a >= 18;
+}
+$('dob').addEventListener('input', updateAge);
+document.querySelectorAll('input[name=fee]').forEach(r => r.addEventListener('change', () => { $('waiverbox').hidden = document.querySelector('input[name=fee]:checked').value !== 'waiver'; }));
+
+async function start() {
+  try { info = await fetch('/api/apply/info').then(r => r.json()); } catch (e) {}
+  $('closingtext').textContent = longDate(info.closing || '2027-09-30');
+  if (info.open || info.organiser) { $('af').hidden = false; $('testbanner').hidden = !!info.open; }
+  else $('closed').hidden = false;
+  updateAge();
+}
+
+$('af').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('err').hidden = true;
+  const btn = $('sendbtn'); btn.disabled = true; btn.textContent = 'Sending…';
+  const body = {
+    instrument: document.querySelector('input[name=instrument]:checked').value,
+    name: $('name').value, dob: $('dob').value, country: $('country').value, email: $('email').value,
+    parent: $('parent').value, consent: $('consent').checked, teacher: $('teacher').value,
+    programme: $('programme').value, video: $('video').value,
+    fee: document.querySelector('input[name=fee]:checked').value, waiver_note: $('note').value,
+    waiver_reason: (document.querySelector('input[name=reason]:checked') || {}).value || '',
+    agree: $('agree').checked, website: $('website').value
+  };
+  try {
+    const r = await fetch('/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+    $('donenum').textContent = j.code;
+    $('donegroup').textContent = body.instrument + ', group ' + j.group + ' (' + j.groupName + ')' + (j.test ? '. Saved as a test entry.' : '.');
+    $('donefee').textContent = j.fee === 'waiver' ? 'We have your request to waive the fee and will reply by email. Nothing to pay for now.' : 'We will email you a link to pay the £40 entry fee.';
+    $('donewhen').textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('af').hidden = true; $('testbanner').hidden = true; $('done').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (err) {
+    $('err').textContent = err.message; $('err').hidden = false;
+  } finally { btn.disabled = false; btn.textContent = 'Send entry'; }
+});
+
+$('again').addEventListener('click', () => {
+  for (const id of ['programme', 'video', 'note']) $(id).value = '';
+  $('done').hidden = true; $('af').hidden = false; $('testbanner').hidden = !!info.open || !info.organiser;
+  window.scrollTo({ top: 0 });
+});
+
+start();
+}
+</script>
+</body>
+</html>

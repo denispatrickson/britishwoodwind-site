@@ -33,6 +33,7 @@ tr:last-child td{border-bottom:0}
 td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td.act{white-space:nowrap;text-align:right}
 td.act .btn{margin-left:6px}
+#arows td:nth-child(1),#arows td:nth-child(9){white-space:nowrap}
 .award{font-weight:500;color:var(--hi)}
 .award.first{color:var(--acc)}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:80px}
@@ -46,7 +47,7 @@ td.act .btn{margin-left:6px}
 </style>
 </head>
 <body>
-<div class="strip pad">Organiser panel. Entrants' names are never stored here: jurors see entry numbers only.</div>
+<div class="strip pad">Organiser panel. Names are visible only here: jurors see entry numbers only.</div>
 <header class="top pad">
 <a class="word" href="/admin">British Woodwind<br><span>Music Competition</span></a>
 <div class="who"><button class="btn ghost sm" id="logout" type="button" hidden>Log out</button></div>
@@ -68,12 +69,25 @@ td.act .btn{margin-left:6px}
 <div class="lock"><label for="deadline" style="margin:0">Jury deadline</label><input id="deadline" type="date" style="width:auto;min-height:38px;padding:4px 10px"><button class="btn ghost sm" id="deadlinebtn" type="button">Save date</button><span id="lockstate"></span><button class="btn ghost sm" id="lockbtn" type="button"></button></div>
 </div>
 <nav class="tabs pad" role="tablist">
-<button type="button" role="tab" data-tab="jurors" aria-selected="true">Jurors</button>
+<button type="button" role="tab" data-tab="applications" aria-selected="true">Applications</button>
+<button type="button" role="tab" data-tab="jurors" aria-selected="false">Jurors</button>
 <button type="button" role="tab" data-tab="entries" aria-selected="false">Entries</button>
 <button type="button" role="tab" data-tab="results" aria-selected="false">Results</button>
 </nav>
 
-<div class="view pad" id="v-jurors">
+<div class="view pad" id="v-applications">
+<div class="tools">
+<span class="pill" id="openstate"></span>
+<button class="btn sm" id="openbtn" type="button"></button>
+<label for="closing" style="margin:0 0 0 8px">Closing date</label><input id="closing" type="date" style="width:auto;min-height:38px;padding:4px 10px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--hi);color-scheme:dark"><button class="btn ghost sm" id="closingbtn" type="button">Save date</button>
+<a class="btn ghost sm" href="/apply" target="_blank" rel="noopener">Open the entry form</a>
+<a class="btn ghost sm" href="/api/admin/export?type=applications">Download (CSV)</a>
+</div>
+<p class="hint" id="apphint">Each entry from the form appears here with the entrant's details. Jurors get the same entry under its number only. While entries are closed, you can still send test entries from the form because you are logged in; they are marked Test. Age groups are worked out from the date of birth on the closing date.</p>
+<div class="scroll"><table><thead><tr><th>Entry ID</th><th>Entrant</th><th>Group</th><th>Country</th><th>Email</th><th>Teacher</th><th>Fee</th><th>Video</th><th>Received</th><th></th></tr></thead><tbody id="arows"></tbody></table></div>
+</div>
+
+<div class="view pad" id="v-jurors" hidden>
 <div class="grid2">
 <div class="box">
 <h2>Add a juror</h2>
@@ -130,7 +144,7 @@ td.act .btn{margin-left:6px}
 {
 const $ = id => document.getElementById(id);
 let st = null;
-let tab = 'jurors';
+let tab = 'applications';
 
 async function call(path, body) {
   const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
@@ -154,8 +168,9 @@ $('logout').addEventListener('click', async () => { await call('/api/logout', {}
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
   tab = b.dataset.tab;
   document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
-  for (const v of ['jurors', 'entries', 'results']) $('v-' + v).hidden = v !== tab;
+  for (const v of ['applications', 'jurors', 'entries', 'results']) $('v-' + v).hidden = v !== tab;
   if (tab === 'results') loadResults();
+  if (tab === 'applications') loadApps();
 }));
 
 async function load() {
@@ -168,8 +183,65 @@ async function load() {
   $('lockstate').textContent = st.locked ? 'Judging is closed: marks are frozen.' : 'Judging is open: jurors can mark and change marks.';
   $('lockbtn').textContent = st.locked ? 'Reopen judging' : 'Close judging';
   $('deadline').value = st.deadline || '';
+  $('openstate').textContent = st.open ? 'Entries are open' : 'Entries are closed';
+  $('openstate').className = 'pill' + (st.open ? ' done' : '');
+  $('openbtn').textContent = st.open ? 'Close entries' : 'Open entries';
+  $('closing').value = st.closing || '';
   renderJurors(); renderEntries();
   if (tab === 'results') loadResults();
+  if (tab === 'applications') loadApps();
+}
+
+$('openbtn').addEventListener('click', async () => {
+  if (!confirm(st.open ? 'Close entries? The form will stop accepting new entries.' : 'Open entries? Anyone with the link can then send an entry.')) return;
+  await call('/api/admin/entries-open', { open: !st.open }); await load();
+});
+$('closingbtn').addEventListener('click', async () => {
+  try { await call('/api/admin/closing', { closing: $('closing').value }); await load(); $('closingbtn').textContent = 'Saved'; setTimeout(() => $('closingbtn').textContent = 'Save date', 1500); }
+  catch (err) { alert(err.message); }
+});
+
+async function loadApps() {
+  const res = await call('/api/admin/applications');
+  const tb = $('arows'); tb.innerHTML = '';
+  if (!res.applications.length) { const r = tb.insertRow(); const c = td('No entries yet. They appear here as soon as someone sends the entry form.', 'empty'); c.colSpan = 10; r.append(c); return; }
+  for (const a of res.applications) {
+    const r = document.createElement('tr');
+    const code = td(a.code); if (a.test) { const p = document.createElement('span'); p.className = 'pill draft'; p.style.marginLeft = '8px'; p.textContent = 'Test'; code.append(p); }
+    const who = document.createElement('td');
+    const nm = document.createElement('div'); nm.style.color = 'var(--hi)'; nm.textContent = a.name; who.append(nm);
+    const sub = document.createElement('div'); sub.className = 'small'; sub.textContent = a.instrument + ' · born ' + a.dob + (a.parent_name ? ' · parent: ' + a.parent_name : ''); who.append(sub);
+    const fee = document.createElement('td');
+    const wv = a.fee === 'waiver' && a.waiver_status !== 'declined';
+    const fp = document.createElement('span');
+    const ok = (wv && a.waiver_status === 'approved') || (!wv && a.paid);
+    fp.className = 'pill' + (ok ? ' done' : ' draft');
+    fp.textContent = wv ? (a.waiver_status === 'approved' ? 'Waived' : 'Waiver requested') : a.paid ? 'Paid' : (a.waiver_status === 'declined' ? 'Waiver declined, unpaid' : 'Unpaid');
+    fee.append(fp);
+    if (a.fee === 'waiver') { const n = document.createElement('div'); n.className = 'small'; n.style.marginTop = '4px'; n.textContent = (res.reasons[a.waiver_reason] || '') + (a.waiver_note ? ': ' + a.waiver_note : ''); fee.append(n); }
+    const v = document.createElement('td');
+    if (a.video_url) { const l = document.createElement('a'); l.href = a.video_url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Open'; v.append(l); } else v.textContent = '–';
+    r.append(code, who, td(a.age_group), td(a.country), td(a.email), td(a.teacher || '–'), fee, v, td((a.created_at || '').slice(0, 16)));
+    const act = document.createElement('td'); act.className = 'act';
+    if (a.fee === 'waiver' && a.waiver_status === 'requested') {
+      for (const [label, status, cls] of [['Approve waiver', 'approved', 'btn sm'], ['Decline', 'declined', 'btn ghost sm']]) {
+        const wb = document.createElement('button'); wb.type = 'button'; wb.className = cls; wb.textContent = label;
+        wb.addEventListener('click', async () => { await call('/api/admin/applications/waiver', { id: a.id, status }); loadApps(); });
+        act.append(wb);
+      }
+    }
+    if (!wv) {
+      const pb = document.createElement('button'); pb.type = 'button'; pb.className = 'btn ghost sm'; pb.textContent = a.paid ? 'Mark unpaid' : 'Mark paid';
+      pb.addEventListener('click', async () => { await call('/api/admin/applications/paid', { id: a.id, paid: !a.paid }); loadApps(); });
+      act.append(pb);
+    }
+    const db = document.createElement('button'); db.type = 'button'; db.className = 'btn danger sm'; db.textContent = 'Remove';
+    db.addEventListener('click', async () => {
+      if (!confirm('Remove entry ' + a.code + ' (' + a.name + ') with all its marks? This cannot be undone.')) return;
+      await call('/api/admin/applications/delete', { id: a.id }); await load();
+    });
+    act.append(db); r.append(act); tb.append(r);
+  }
 }
 
 $('deadlinebtn').addEventListener('click', async () => {

@@ -6,6 +6,7 @@
 
 const JURY_HTML = __JURY_HTML__;
 const ADMIN_HTML = __ADMIN_HTML__;
+const APPLY_HTML = __APPLY_HTML__;
 
 const INSTRUMENTS = ['Saxophone', 'Flute', 'Clarinet'];
 const GROUPS = { A: '12 and under', B: '13 to 15', C: '16 to 19', D: '20 and over' };
@@ -13,6 +14,7 @@ const CRIT = ['sound', 'technique', 'musicianship', 'artistry'];
 const CRIT_NAMES = { sound: 'Sound and intonation', technique: 'Technique', musicianship: 'Musicianship and style', artistry: 'Artistry' };
 const AWARDS = [[9, 'Laureate, First Prize'], [8, 'Laureate, Second Prize'], [7, 'Laureate, Third Prize'], [6, 'Diploma'], [0, 'Certificate of Participation']];
 const SESSION_HOURS = 12;
+const WAIVER_REASONS = { income: 'Low family income or financial hardship', country: 'Living in a lower-income country', care: 'Orphan, child in care or care leaver', other: 'Another similar reason' };
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const SEC = {
@@ -25,13 +27,14 @@ const SEC = {
 export default {
   async fetch(request, rawEnv) {
     const url = new URL(request.url);
-    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    const local = rawEnv.LOCAL === '1' || url.hostname === 'localhost' || url.hostname === '127.0.0.1';
     if (!local && (url.protocol === 'http:' || request.headers.get('x-forwarded-proto') === 'http')) {
       return Response.redirect('https://' + url.host + url.pathname + url.search, 301);
     }
     try {
       if (url.pathname === '/jury' || url.pathname === '/jury/') return page(JURY_HTML);
       if (url.pathname === '/admin' || url.pathname === '/admin/') return page(ADMIN_HTML);
+      if (url.pathname === '/apply' || url.pathname === '/apply/') return page(APPLY_HTML);
       if (url.pathname.startsWith('/api/')) return await api(request, await withSecrets(rawEnv), url);
       if (rawEnv.ASSETS) return rawEnv.ASSETS.fetch(request);
       return new Response('Not found', { status: 404 });
@@ -142,6 +145,20 @@ async function getDeadline(env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'deadline'").first();
   return r && r.value ? r.value : '';
 }
+async function entriesOpen(env) {
+  const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'entries_open'").first();
+  return !!(r && r.value === '1');
+}
+async function closingDate(env) {
+  const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'closing_date'").first();
+  return r && r.value ? r.value : '2027-09-30';
+}
+function ageOn(dob, on) {
+  const [y, m, d] = dob.split('-').map(Number);
+  const [Y, M, D] = on.split('-').map(Number);
+  if (!y || !m || !d || m > 12 || d > 31) return null;
+  return Y - y - ((M < m || (M === m && D < d)) ? 1 : 0);
+}
 function toTenths(v) {
   if (v === null || v === undefined || v === '') return null;
   const n = Math.round(Number(v) * 10);
@@ -238,6 +255,64 @@ async function api(request, env, url) {
     return json({ ok: true, submitted: submit });
   }
 
+  // ----- entry form -----
+  if (path === '/api/apply/info' && method === 'GET') {
+    return json({ open: await entriesOpen(env), organiser: await isAdmin(request, env), closing: await closingDate(env), groups: GROUPS, instruments: INSTRUMENTS });
+  }
+
+  if (path === '/api/apply' && method === 'POST') {
+    const organiser = await isAdmin(request, env);
+    if (!(await entriesOpen(env)) && !organiser) return json({ error: 'Entries are not open yet.' }, 403);
+    if (String(body.website || '')) return json({ error: 'Request refused.' }, 400);
+    const key = 'apply:' + ip;
+    if (!organiser && await blocked(env, key)) return json({ error: 'Too many entries from this connection. Please try again later.' }, 429);
+    const t = (v, n) => String(v || '').trim().slice(0, n);
+    const instrument = INSTRUMENTS.find(i => i.toLowerCase() === t(body.instrument, 20).toLowerCase());
+    const name = t(body.name, 100), country = t(body.country, 60), email = t(body.email, 120);
+    const dob = t(body.dob, 10), parent = t(body.parent, 100), teacher = t(body.teacher, 100);
+    const programme = t(body.programme, 600), video = t(body.video, 400), note = t(body.waiver_note, 200);
+    const fee = body.fee === 'waiver' ? 'waiver' : 'pay';
+    if (!instrument) return json({ error: 'Choose saxophone, flute or clarinet.' }, 400);
+    if (!name) return json({ error: 'Please give the entrant’s full name.' }, 400);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return json({ error: 'Please give the date of birth.' }, 400);
+    const closing = await closingDate(env);
+    const age = ageOn(dob, closing);
+    if (age === null || age < 4 || age > 100) return json({ error: 'Please check the date of birth.' }, 400);
+    if (!country) return json({ error: 'Please give the country.' }, 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Please give a working email address.' }, 400);
+    if (age < 18 && (!parent || !body.consent)) return json({ error: 'For an entrant under 18, a parent or guardian gives their name and consent.' }, 400);
+    if (!programme) return json({ error: 'Please list the programme.' }, 400);
+    if (!youtubeOk(video)) return json({ error: 'Please give the video link, starting with https://.' }, 400);
+    const reason = fee === 'waiver' ? String(body.waiver_reason || '') : '';
+    if (fee === 'waiver' && !WAIVER_REASONS[reason]) return json({ error: 'Please choose the reason for the fee waiver.' }, 400);
+    if (reason === 'other' && note.length < 3) return json({ error: 'Please tell us the reason for the fee waiver in one line.' }, 400);
+    if (!body.agree) return json({ error: 'Please confirm that you agree to the rules.' }, 400);
+    const group = age <= 12 ? 'A' : age <= 15 ? 'B' : age <= 19 ? 'C' : 'D';
+    const prefix = { Saxophone: 'SAX', Flute: 'FL', Clarinet: 'CL' }[instrument] + '-' + group + '-';
+    let code = null, entryId = null;
+    for (let tries = 0; tries < 5 && !entryId; tries++) {
+      const rows = (await DB.prepare('SELECT code FROM entries WHERE code LIKE ?').bind(prefix + '%').all()).results;
+      const max = rows.reduce((m, r) => Math.max(m, parseInt(r.code.slice(prefix.length), 10) || 0), 0);
+      code = prefix + String(max + 1 + tries).padStart(3, '0');
+      const ins = await DB.prepare('INSERT OR IGNORE INTO entries (code, instrument, age_group, programme, video_url) VALUES (?, ?, ?, ?, ?)').bind(code, instrument, group, programme, video).run();
+      if (ins.meta && ins.meta.changes) entryId = ins.meta.last_row_id;
+    }
+    if (!entryId) return json({ error: 'Something went wrong. Please try again.' }, 500);
+    const test = (await entriesOpen(env)) ? 0 : 1;
+    const stmts = [DB.prepare('INSERT INTO applications (entry_id, code, name, dob, country, email, parent_name, teacher, instrument, age_group, fee, waiver_reason, waiver_status, waiver_note, test) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(entryId, code, name, dob, country, email, age < 18 ? parent : '', teacher, instrument, group, fee, reason, fee === 'waiver' ? 'requested' : '', fee === 'waiver' ? note : '', test)];
+    const norm = s => s.toLowerCase().replace(/[^a-zÀ-ɏ]+/g, ' ').trim();
+    if (teacher) {
+      const jurors = (await DB.prepare('SELECT id, name FROM jurors WHERE instrument = ?').bind(instrument).all()).results;
+      for (const j of jurors) if (norm(j.name) && norm(j.name) === norm(teacher)) {
+        stmts.push(DB.prepare("INSERT OR IGNORE INTO scores (juror_id, entry_id, comment, submitted, recused, updated_at) VALUES (?, ?, '', 0, 1, datetime('now'))").bind(j.id, entryId));
+      }
+    }
+    await DB.batch(stmts);
+    if (!organiser) await failed(env, key);
+    return json({ ok: true, code, group, groupName: GROUPS[group], fee, test: !!test });
+  }
+
   // ----- organiser -----
   if (path === '/api/admin/login' && method === 'POST') {
     const want = await adminHash(env);
@@ -254,7 +329,43 @@ async function api(request, env, url) {
     if (path === '/api/admin/state' && method === 'GET') {
       const jurors = (await DB.prepare('SELECT j.id, j.name, j.label, j.instrument, (SELECT COUNT(*) FROM scores s WHERE s.juror_id = j.id AND (s.submitted = 1 OR s.recused = 1)) AS done, (SELECT COUNT(*) FROM scores s WHERE s.juror_id = j.id AND s.recused = 1) AS recused, (SELECT COUNT(*) FROM entries e WHERE e.instrument = j.instrument) AS total FROM jurors j ORDER BY j.instrument, j.label').all()).results;
       const entries = (await DB.prepare('SELECT e.id, e.code, e.instrument, e.age_group, e.programme, e.video_url, (SELECT COUNT(*) FROM scores s WHERE s.entry_id = e.id AND s.submitted = 1) AS done, (SELECT COUNT(*) FROM scores s WHERE s.entry_id = e.id AND s.recused = 1) AS recused, (SELECT COUNT(*) FROM jurors j WHERE j.instrument = e.instrument) AS jurors FROM entries e ORDER BY e.instrument, e.age_group, e.code').all()).results;
-      return json({ locked: await isLocked(env), deadline: await getDeadline(env), instruments: INSTRUMENTS, groups: GROUPS, jurors, entries });
+      return json({ locked: await isLocked(env), deadline: await getDeadline(env), open: await entriesOpen(env), closing: await closingDate(env), instruments: INSTRUMENTS, groups: GROUPS, jurors, entries });
+    }
+
+    if (path === '/api/admin/applications' && method === 'GET') {
+      const apps = (await DB.prepare('SELECT a.id, a.code, a.name, a.dob, a.country, a.email, a.parent_name, a.teacher, a.instrument, a.age_group, a.fee, a.waiver_reason, a.waiver_status, a.waiver_note, a.paid, a.test, a.created_at, e.programme, e.video_url, e.id AS entry_id FROM applications a LEFT JOIN entries e ON e.id = a.entry_id ORDER BY a.id DESC').all()).results;
+      return json({ applications: apps, reasons: WAIVER_REASONS });
+    }
+
+    if (path === '/api/admin/applications/paid' && method === 'POST') {
+      await DB.prepare('UPDATE applications SET paid = ? WHERE id = ?').bind(body.paid ? 1 : 0, Number(body.id) || 0).run();
+      return json({ ok: true });
+    }
+
+    if (path === '/api/admin/applications/waiver' && method === 'POST') {
+      const status = ['approved', 'declined', 'requested'].includes(body.status) ? body.status : null;
+      if (!status) return json({ error: 'Unknown decision.' }, 400);
+      await DB.prepare("UPDATE applications SET waiver_status = ? WHERE id = ? AND fee = 'waiver'").bind(status, Number(body.id) || 0).run();
+      return json({ ok: true });
+    }
+
+    if (path === '/api/admin/applications/delete' && method === 'POST') {
+      const a = await DB.prepare('SELECT id, entry_id FROM applications WHERE id = ?').bind(Number(body.id) || 0).first();
+      if (!a) return json({ error: 'Entry not found.' }, 404);
+      await DB.batch([DB.prepare('DELETE FROM scores WHERE entry_id = ?').bind(a.entry_id), DB.prepare('DELETE FROM entries WHERE id = ?').bind(a.entry_id), DB.prepare('DELETE FROM applications WHERE id = ?').bind(a.id)]);
+      return json({ ok: true });
+    }
+
+    if (path === '/api/admin/entries-open' && method === 'POST') {
+      await DB.prepare("INSERT INTO settings (key, value) VALUES ('entries_open', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(body.open ? '1' : '0').run();
+      return json({ ok: true, open: !!body.open });
+    }
+
+    if (path === '/api/admin/closing' && method === 'POST') {
+      const d = String(body.closing || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ error: 'Give the closing date as a calendar date.' }, 400);
+      await DB.prepare("INSERT INTO settings (key, value) VALUES ('closing_date', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(d).run();
+      return json({ ok: true, closing: d });
     }
 
     if (path === '/api/admin/deadline' && method === 'POST') {
@@ -310,13 +421,21 @@ async function api(request, env, url) {
 
     if (path === '/api/admin/entries/delete' && method === 'POST') {
       const id = Number(body.id) || 0;
-      await DB.batch([DB.prepare('DELETE FROM scores WHERE entry_id = ?').bind(id), DB.prepare('DELETE FROM entries WHERE id = ?').bind(id)]);
+      await DB.batch([DB.prepare('DELETE FROM scores WHERE entry_id = ?').bind(id), DB.prepare('DELETE FROM applications WHERE entry_id = ?').bind(id), DB.prepare('DELETE FROM entries WHERE id = ?').bind(id)]);
       return json({ ok: true });
     }
 
     if (path === '/api/admin/lock' && method === 'POST') {
       await DB.prepare("INSERT INTO settings (key, value) VALUES ('locked', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(body.locked ? '1' : '0').run();
       return json({ ok: true, locked: !!body.locked });
+    }
+
+    if (path === '/api/admin/export' && method === 'GET' && url.searchParams.get('type') === 'applications') {
+      const apps = (await DB.prepare('SELECT a.*, e.programme, e.video_url FROM applications a LEFT JOIN entries e ON e.id = a.entry_id ORDER BY a.code').all()).results;
+      const feeText = a => a.fee === 'waiver' && a.waiver_status !== 'declined' ? (a.waiver_status === 'approved' ? 'Waived' : 'Waiver requested') + ': ' + (WAIVER_REASONS[a.waiver_reason] || '') + (a.waiver_note ? ' (' + a.waiver_note + ')' : '') : a.paid ? 'Paid' : 'Unpaid';
+      const rows = [['Entry ID', 'Name', 'Date of birth', 'Group', 'Instrument', 'Country', 'Email', 'Parent or guardian', 'Teacher', 'Fee', 'Programme', 'Video', 'Received', 'Test']]
+        .concat(apps.map(a => [a.code, a.name, a.dob, a.age_group, a.instrument, a.country, a.email, a.parent_name, a.teacher, feeText(a), a.programme, a.video_url, a.created_at, a.test ? 'yes' : '']));
+      return new Response(csv(rows), { headers: { 'content-type': 'text/csv;charset=utf-8', 'content-disposition': 'attachment; filename="bwmc-applications.csv"', 'cache-control': 'no-store', ...SEC } });
     }
 
     if ((path === '/api/admin/results' || path === '/api/admin/export') && method === 'GET') {
