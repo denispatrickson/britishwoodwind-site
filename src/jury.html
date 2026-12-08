@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Jury room · British Woodwind Music Competition</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230e0e0e'/%3E%3Ctext x='32' y='48' font-family='Impact,sans-serif' font-size='42' text-anchor='middle' fill='%23f5a300'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*COMMON*/
+.roomhead{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding-top:30px;padding-bottom:22px}
+.roomhead h1{margin:0;font-size:clamp(44px,6vw,76px);color:var(--fg)}
+.prog{min-width:240px;flex:0 1 340px}
+.prog p{margin:0 0 8px;font-size:14px;color:var(--fg)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.locked{margin:0 0 18px;padding:12px 16px;border:1px solid #5a4a1f;background:#1d1708;color:var(--acc);font-size:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:8px 16px;border:1px solid var(--line);background:var(--bg2);border-radius:10px;cursor:pointer;text-align:left}
+.tab b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:20px;text-transform:uppercase;line-height:1;color:var(--fg)}
+.tab span{font-size:12px;color:var(--dim)}
+.tab[aria-selected=true]{border-color:var(--acc);background:#1d1708}
+.tab[aria-selected=true] b{color:var(--acc)}
+.work{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:28px;padding-top:22px;padding-bottom:60px;align-items:start}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px;position:sticky;top:12px}
+.item{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:10px 14px;border:1px solid var(--line);background:var(--bg2);border-radius:10px;cursor:pointer;text-align:left}
+.item b{font-weight:500;color:var(--hi);font-size:15px}
+.item[aria-current=true]{border-color:var(--acc)}
+.panel{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:clamp(18px,2.5vw,30px)}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.phead h2{margin:0;font-size:clamp(36px,4vw,52px);color:var(--hi)}
+.phead p{margin:6px 0 0;color:var(--dim);font-size:14px}
+.prgm{margin:14px 0 18px;color:var(--fg);font-size:15px;white-space:pre-line}
+.video{position:relative;aspect-ratio:16/9;background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vlink{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;height:100%;color:var(--dim);font-size:14px;text-align:center;padding:20px}
+.crit{display:grid;gap:18px;margin-top:26px}
+.c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.c .n{font-size:15px;color:var(--hi)}
+.c .v{font-family:Anton,Impact,sans-serif;font-size:30px;line-height:1;color:var(--acc);min-width:62px;text-align:right}
+.c.unset .v{color:var(--dim)}
+.c .ctl{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
+.step{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg3);color:var(--hi);font-size:20px;cursor:pointer;line-height:1}
+.step:hover{border-color:var(--acc)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--hi);border:3px solid var(--acc)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--hi);border:3px solid var(--acc)}
+.c.unset input[type=range]::-webkit-slider-runnable-track{background:var(--line)}
+.c.unset input[type=range]::-moz-range-track{background:var(--line)}
+.c.unset input[type=range]::-webkit-slider-thumb{border-color:var(--dim);background:var(--bg3)}
+.scale{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12px;color:var(--dim);padding:0 54px}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:24px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.total span{font-size:14px;color:var(--dim)}
+.total b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:48px;line-height:1;color:var(--hi)}
+.total b small{font-family:Inter,sans-serif;font-size:15px;color:var(--dim);margin-left:6px}
+.comment{margin-top:22px}
+.count{text-align:right;font-size:12px;color:var(--dim);margin-top:4px}
+.actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px}
+.empty{padding:50px 20px;text-align:center;color:var(--dim)}
+.empty .btn{margin-top:14px}
+.pill.conflict{border-color:#3b3b5a;color:#aab4ff}
+.empty h2{margin:0 0 10px;font-size:40px;color:var(--fg)}
+@media(max-width:820px){.work{grid-template-columns:minmax(0,1fr)}.list{position:static;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.item b{white-space:nowrap}}
+</style>
+</head>
+<body>
+<div class="strip pad">Jury room. Each juror marks alone and sees entry numbers only, never names.</div>
+<header class="top pad">
+<a class="word" href="/jury">British Woodwind<br><span>Music Competition</span></a>
+<div class="who"><span id="who" hidden></span><button class="btn ghost sm" id="logout" type="button" hidden>Log out</button></div>
+</header>
+
+<main>
+<section class="login" id="login" hidden>
+<h1 class="cond">Jury<br><span class="acc">room</span></h1>
+<form id="lf" novalidate>
+<div><label for="code">Your access code</label><input id="code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" required></div>
+<button class="btn" type="submit">Enter</button>
+<p class="msg err" id="lerr" role="alert" hidden></p>
+</form>
+<p class="small" style="margin:22px 0 0">Lost your code? Write to info@classicalsaxophone.org.uk and we will send a new one.</p>
+</section>
+
+<section id="room" hidden>
+<div class="roomhead pad">
+<div><p class="label"><b>Jury</b><span id="jlabel"></span></p><h1 class="cond" id="inst"></h1></div>
+<div class="prog"><p id="progtext"></p><div class="bar"><i id="progbar"></i></div></div>
+</div>
+<div class="pad">
+<p class="locked" id="lockedmsg" hidden>Judging is closed. You can read your marks but no longer change them.</p>
+<p class="locked" id="deadlinemsg" hidden></p>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Age groups"></nav>
+<div class="work">
+<ol class="list" id="list"></ol>
+<article class="panel" id="panel"></article>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let data = null;
+let ui = { group: null, entryId: null, draft: null, dirty: false, busy: false };
+
+async function call(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  let j = {};
+  try { j = await r.json(); } catch {}
+  if (r.status === 401 && path !== '/api/login') { showLogin(); throw new Error(j.error || 'Please log in.'); }
+  if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+  return j;
+}
+
+function showLogin() {
+  $('room').hidden = true; $('login').hidden = false; $('who').hidden = true; $('logout').hidden = true;
+  setTimeout(() => $('code').focus(), 0);
+}
+
+$('lf').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('lerr').hidden = true;
+  try {
+    await call('/api/login', { code: $('code').value });
+    $('code').value = '';
+    await load();
+  } catch (err) { $('lerr').textContent = err.message; $('lerr').hidden = false; }
+});
+
+$('logout').addEventListener('click', async () => {
+  if (ui.dirty && !confirm('You have unsaved changes. Log out anyway?')) return;
+  await call('/api/logout', {}).catch(() => {});
+  data = null; ui.dirty = false; showLogin();
+});
+
+async function load(keepEntry) {
+  data = await call('/api/jury/state');
+  $('login').hidden = true; $('room').hidden = false;
+  $('who').hidden = false; $('logout').hidden = false;
+  $('who').innerHTML = '';
+  const b = document.createElement('b'); b.textContent = data.juror.name;
+  $('who').append(b, document.createTextNode(' · ' + data.juror.label));
+  $('jlabel').textContent = data.juror.label;
+  $('inst').textContent = data.juror.instrument;
+  $('lockedmsg').hidden = !data.locked;
+  if (data.deadline && !data.locked) {
+    const [y, m, d] = data.deadline.split('-').map(Number);
+    const due = new Date(y, m - 1, d);
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const days = Math.round((due - now) / 864e5);
+    const when = due.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('deadlinemsg').textContent = 'Please submit all marks by ' + when + (days > 1 ? ', ' + days + ' days from today.' : days === 1 ? ', tomorrow.' : days === 0 ? ', today.' : '. The date has passed: please finish as soon as you can.');
+    $('deadlinemsg').hidden = false;
+  } else $('deadlinemsg').hidden = true;
+  const groups = groupKeys();
+  if (!ui.group || !groups.includes(ui.group)) ui.group = groups.find(g => inGroup(g).some(x => !isDone(x))) || groups[0] || null;
+  if (!keepEntry) ui.entryId = firstOpen(ui.group);
+  render();
+}
+
+const groupKeys = () => Object.keys(data.groups).filter(g => data.entries.some(e => e.group === g));
+const inGroup = g => data.entries.filter(e => e.group === g);
+const isDone = e => e.score.submitted || e.score.recused;
+const status = e => e.score.recused ? 'conflict' : e.score.submitted ? 'done' : (e.score.sound !== null || e.score.technique !== null || e.score.musicianship !== null || e.score.artistry !== null || e.score.comment) ? 'draft' : 'open';
+function firstOpen(g) {
+  const list = inGroup(g);
+  const e = list.find(x => !isDone(x)) || list[0];
+  return e ? e.id : null;
+}
+
+function render() {
+  const done = data.entries.filter(isDone).length;
+  const total = data.entries.length;
+  $('progtext').textContent = done + ' of ' + total + ' done';
+  $('progbar').style.width = total ? (done / total * 100) + '%' : '0';
+
+  const tabs = $('tabs'); tabs.innerHTML = '';
+  for (const g of groupKeys()) {
+    const list = inGroup(g);
+    const t = document.createElement('button');
+    t.type = 'button'; t.className = 'tab'; t.setAttribute('role', 'tab');
+    t.setAttribute('aria-selected', g === ui.group ? 'true' : 'false');
+    const b = document.createElement('b'); b.textContent = 'Group ' + g;
+    const s = document.createElement('span'); s.textContent = data.groups[g] + ' · ' + list.filter(isDone).length + '/' + list.length;
+    t.append(b, s);
+    t.addEventListener('click', () => { if (!leaveOk()) return; ui.group = g; ui.entryId = firstOpen(g); render(); });
+    tabs.append(t);
+  }
+
+  const ol = $('list'); ol.innerHTML = '';
+  for (const e of inGroup(ui.group)) {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'item';
+    if (e.id === ui.entryId) btn.setAttribute('aria-current', 'true');
+    const b = document.createElement('b'); b.textContent = e.code;
+    const st = status(e);
+    const p = document.createElement('span'); p.className = 'pill ' + st; p.textContent = st === 'done' ? 'Submitted' : st === 'conflict' ? 'Conflict' : st === 'draft' ? 'Draft' : 'Not marked';
+    btn.append(b, p);
+    btn.addEventListener('click', () => { if (e.id === ui.entryId || !leaveOk()) return; ui.entryId = e.id; render(); });
+    li.append(btn); ol.append(li);
+  }
+  renderPanel();
+}
+
+function leaveOk() {
+  if (!ui.dirty) return true;
+  if (!confirm('You have unsaved changes on this entry. Leave without saving?')) return false;
+  ui.dirty = false; return true;
+}
+
+function embed(u) {
+  let m = String(u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0';
+  m = String(u || '').match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return 'https://player.vimeo.com/video/' + m[1];
+  return null;
+}
+
+function renderPanel() {
+  const panel = $('panel'); panel.innerHTML = '';
+  const e = data.entries.find(x => x.id === ui.entryId);
+  if (!data.entries.length) {
+    panel.innerHTML = '<div class="empty"><h2 class="cond">No entries yet</h2><p>The organiser has not added entries for your instrument yet. Please come back later.</p></div>';
+    return;
+  }
+  if (!e) { panel.innerHTML = '<div class="empty"><p>Choose an entry from the list.</p></div>'; return; }
+  const sc = e.score;
+  ui.draft = { sound: sc.sound, technique: sc.technique, musicianship: sc.musicianship, artistry: sc.artistry, comment: sc.comment };
+  ui.dirty = false;
+  const ro = data.locked;
+
+  const head = document.createElement('div'); head.className = 'phead';
+  const hl = document.createElement('div');
+  const h2 = document.createElement('h2'); h2.className = 'cond'; h2.textContent = e.code;
+  const sub = document.createElement('p'); sub.textContent = data.juror.instrument + ' · Group ' + e.group + ', ' + data.groups[e.group];
+  hl.append(h2, sub);
+  const st = status(e);
+  const pill = document.createElement('span'); pill.className = 'pill ' + st; pill.textContent = st === 'done' ? 'Submitted' : st === 'conflict' ? 'Conflict declared' : st === 'draft' ? 'Draft saved' : 'Not marked';
+  head.append(hl, pill);
+  panel.append(head);
+
+  if (sc.recused) {
+    const box = document.createElement('div'); box.className = 'empty';
+    box.innerHTML = '<p>You declared a conflict of interest for this entry, for example because the entrant is your pupil. You will not mark it: the other jurors will.</p>';
+    if (!ro) {
+      const u = document.createElement('button'); u.type = 'button'; u.className = 'btn ghost'; u.textContent = 'Undo and mark this entry';
+      u.addEventListener('click', () => recuse(e, false));
+      box.append(u);
+    }
+    panel.append(box);
+    return;
+  }
+
+  if (e.programme) { const p = document.createElement('p'); p.className = 'prgm'; p.textContent = e.programme; panel.append(p); }
+  else { const p = document.createElement('p'); p.className = 'prgm'; p.style.color = 'var(--dim)'; p.textContent = 'No programme given.'; panel.append(p); }
+
+  const v = document.createElement('div'); v.className = 'video';
+  const src = embed(e.video);
+  if (src) {
+    const f = document.createElement('iframe'); f.src = src; f.title = 'Video of entry ' + e.code;
+    f.allow = 'fullscreen; picture-in-picture'; f.setAttribute('allowfullscreen', ''); f.referrerPolicy = 'strict-origin-when-cross-origin';
+    v.append(f);
+  } else {
+    const d = document.createElement('div'); d.className = 'vlink';
+    if (e.video) { const a = document.createElement('a'); a.href = e.video; a.target = '_blank'; a.rel = 'noopener'; a.className = 'btn'; a.textContent = 'Open the video'; d.append('This video opens in a new tab.', a); }
+    else d.textContent = 'No video link yet.';
+    v.append(d);
+  }
+  panel.append(v);
+
+  const crit = document.createElement('div'); crit.className = 'crit';
+  const rows = {};
+  for (const c of data.criteria) {
+    const row = document.createElement('div'); row.className = 'c';
+    const id = 'r-' + c.key;
+    const n = document.createElement('label'); n.className = 'n'; n.htmlFor = id; n.textContent = c.name; n.style.margin = '0';
+    const val = document.createElement('span'); val.className = 'v';
+    const ctl = document.createElement('div'); ctl.className = 'ctl';
+    const minus = document.createElement('button'); minus.type = 'button'; minus.className = 'step'; minus.textContent = '−'; minus.setAttribute('aria-label', 'Lower ' + c.name + ' by 0.1');
+    const plus = document.createElement('button'); plus.type = 'button'; plus.className = 'step'; plus.textContent = '+'; plus.setAttribute('aria-label', 'Raise ' + c.name + ' by 0.1');
+    const r = document.createElement('input'); r.type = 'range'; r.id = id; r.min = '0'; r.max = '10'; r.step = '0.1';
+    ctl.append(minus, r, plus);
+    const scale = document.createElement('div'); scale.className = 'scale'; scale.innerHTML = '<span>0</span><span>5</span><span>10</span>';
+    row.append(n, val, ctl, scale);
+    crit.append(row);
+    rows[c.key] = { row, val, r };
+    const setVal = tenths => {
+      ui.draft[c.key] = tenths;
+      ui.dirty = true;
+      paint();
+    };
+    r.addEventListener('input', () => setVal(Math.round(Number(r.value) * 10)));
+    minus.addEventListener('click', () => setVal(Math.max(0, (ui.draft[c.key] ?? 50) - 1)));
+    plus.addEventListener('click', () => setVal(Math.min(100, (ui.draft[c.key] ?? 50) + 1)));
+    if (ro) { r.disabled = true; minus.disabled = true; plus.disabled = true; }
+  }
+  panel.append(crit);
+
+  const total = document.createElement('div'); total.className = 'total';
+  const tl = document.createElement('span'); tl.textContent = 'Your mark for this entry, the average of the four';
+  const tv = document.createElement('b');
+  total.append(tl, tv);
+  panel.append(total);
+
+  const cw = document.createElement('div'); cw.className = 'comment';
+  const cl = document.createElement('label'); cl.htmlFor = 'cmt'; cl.textContent = 'Comment for the entrant';
+  const ta = document.createElement('textarea'); ta.id = 'cmt'; ta.maxLength = 3000; ta.value = ui.draft.comment || '';
+  ta.placeholder = 'What went well, and what to work on next. The entrant reads this.';
+  const cnt = document.createElement('div'); cnt.className = 'count';
+  ta.addEventListener('input', () => { ui.draft.comment = ta.value; ui.dirty = true; cnt.textContent = ta.value.length + ' / 3000'; });
+  cnt.textContent = ta.value.length + ' / 3000';
+  if (ro) ta.readOnly = true;
+  cw.append(cl, ta, cnt);
+  panel.append(cw);
+
+  const msg = document.createElement('p'); msg.className = 'msg'; msg.setAttribute('role', 'status'); msg.hidden = true;
+  const actions = document.createElement('div'); actions.className = 'actions';
+  if (!ro) {
+    if (!sc.submitted) {
+      const d = document.createElement('button'); d.type = 'button'; d.className = 'btn ghost'; d.textContent = 'Save draft';
+      d.addEventListener('click', () => save(false, msg));
+      actions.append(d);
+    }
+    const s = document.createElement('button'); s.type = 'button'; s.className = 'btn'; s.id = 'submitbtn';
+    s.textContent = sc.submitted ? 'Save changes' : 'Submit and next';
+    s.addEventListener('click', () => save(true, msg));
+    actions.append(s);
+  }
+  if (!ro) {
+    const cf = document.createElement('button'); cf.type = 'button'; cf.className = 'btn ghost'; cf.style.marginRight = 'auto';
+    cf.textContent = 'I know this entrant';
+    cf.title = 'Declare a conflict of interest, for example if the entrant is your pupil';
+    cf.addEventListener('click', () => recuse(e, true));
+    actions.prepend(cf);
+  }
+  panel.append(msg, actions);
+
+  function paint() {
+    let all = true, sum = 0;
+    for (const c of data.criteria) {
+      const t = ui.draft[c.key];
+      const { row, val, r } = rows[c.key];
+      if (t === null || t === undefined) { all = false; row.classList.add('unset'); val.textContent = '–'; r.value = '5'; r.style.setProperty('--p', '50%'); }
+      else { row.classList.remove('unset'); val.textContent = (t / 10).toFixed(1); r.value = (t / 10).toFixed(1); r.style.setProperty('--p', t + '%'); sum += t; }
+    }
+    tv.innerHTML = '';
+    tv.append(document.createTextNode(all ? (sum / 40).toFixed(2) : '–'));
+    const sm = document.createElement('small'); sm.textContent = '/ 10'; tv.append(sm);
+  }
+  paint();
+}
+
+async function recuse(e, on) {
+  if (on && !confirm('Declare a conflict of interest for ' + e.code + '? Do this if the entrant is your pupil or you know who they are. You will not mark this entry; the other jurors will.')) return;
+  try {
+    await call('/api/jury/recuse', { entry_id: e.id, recused: on });
+    Object.assign(e.score, { recused: on, submitted: false, sound: null, technique: null, musicianship: null, artistry: null, comment: '' });
+    ui.dirty = false;
+    if (on) {
+      const next = inGroup(ui.group).find(x => !isDone(x));
+      if (next) ui.entryId = next.id;
+      else {
+        const g = groupKeys().find(k => inGroup(k).some(x => !isDone(x)));
+        if (g) { ui.group = g; ui.entryId = firstOpen(g); }
+      }
+    }
+    render();
+  } catch (err) { alert(err.message); }
+}
+
+async function save(submit, msg) {
+  if (ui.busy) return;
+  const e = data.entries.find(x => x.id === ui.entryId);
+  if (!e) return;
+  const d = ui.draft;
+  msg.hidden = true; msg.className = 'msg';
+  if (submit) {
+    if (data.criteria.some(c => d[c.key] === null || d[c.key] === undefined)) { msg.textContent = 'Please set all four marks before you submit.'; msg.classList.add('err'); msg.hidden = false; return; }
+    if (String(d.comment || '').trim().length < 10) { msg.textContent = 'Please write a comment for the entrant before you submit.'; msg.classList.add('err'); msg.hidden = false; return; }
+  }
+  ui.busy = true;
+  try {
+    const body = { entry_id: e.id, comment: d.comment || '', submit };
+    for (const c of data.criteria) body[c.key] = d[c.key] === null || d[c.key] === undefined ? null : d[c.key] / 10;
+    await call('/api/jury/score', body);
+    Object.assign(e.score, { sound: d.sound, technique: d.technique, musicianship: d.musicianship, artistry: d.artistry, comment: (d.comment || '').trim(), submitted: submit });
+    ui.dirty = false;
+    if (submit) {
+      const list = inGroup(ui.group);
+      const idx = list.findIndex(x => x.id === e.id);
+      const next = list.slice(idx + 1).concat(list.slice(0, idx)).find(x => !isDone(x));
+      if (next) ui.entryId = next.id;
+      else {
+        const g = groupKeys().find(k => inGroup(k).some(x => !isDone(x)));
+        if (g) { ui.group = g; ui.entryId = firstOpen(g); }
+      }
+      render();
+      if (data.entries.every(isDone)) {
+        $('panel').innerHTML = '<div class="empty"><h2 class="cond">All submitted</h2><p>Thank you. Every entry in your list has your marks and comments. You can still open any entry and change it until judging closes.</p></div>';
+      }
+    } else {
+      render();
+      const m2 = document.querySelector('#panel .msg');
+      if (m2) { m2.textContent = 'Draft saved.'; m2.className = 'msg ok'; m2.hidden = false; }
+    }
+  } catch (err) {
+    msg.textContent = err.message; msg.classList.add('err'); msg.hidden = false;
+  } finally { ui.busy = false; }
+}
+
+window.addEventListener('beforeunload', ev => { if (ui.dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+load().catch(() => showLogin());
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Organiser · British Woodwind Music Competition</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230e0e0e'/%3E%3Ctext x='32' y='48' font-family='Impact,sans-serif' font-size='42' text-anchor='middle' fill='%23f5a300'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*COMMON*/
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;padding-top:30px;padding-bottom:20px}
+.head h1{margin:0;font-size:clamp(44px,6vw,76px);color:var(--fg)}
+.lock{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 16px;min-height:48px;cursor:pointer;color:var(--dim);font-size:15px;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--hi);border-bottom-color:var(--acc)}
+.view{padding-top:26px;padding-bottom:60px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:32px;align-items:start}
+.box{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:22px}
+.box h2{margin:0 0 14px;font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:26px;color:var(--hi)}
+.form{display:grid;gap:12px}
+.codebox{margin-top:16px;padding:16px;border:1px solid #5a4a1f;background:#1d1708;border-radius:10px}
+.codebox b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:40px;letter-spacing:.06em;color:var(--acc);margin:4px 0}
+.codebox p{margin:0;font-size:13px;color:var(--fg)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--dim);font-size:12px;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.act{white-space:nowrap;text-align:right}
+td.act .btn{margin-left:6px}
+.award{font-weight:500;color:var(--hi)}
+.award.first{color:var(--acc)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.prog{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.tools select{width:auto;min-width:160px}
+.hint{font-size:13px;color:var(--dim);margin:0 0 10px}
+.empty{padding:28px;color:var(--dim);text-align:center}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="strip pad">Organiser panel. Entrants' names are never stored here: jurors see entry numbers only.</div>
+<header class="top pad">
+<a class="word" href="/admin">British Woodwind<br><span>Music Competition</span></a>
+<div class="who"><button class="btn ghost sm" id="logout" type="button" hidden>Log out</button></div>
+</header>
+
+<main>
+<section class="login" id="login" hidden>
+<h1 class="cond">Organiser<br><span class="acc">panel</span></h1>
+<form id="lf" novalidate>
+<div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+<button class="btn" type="submit">Log in</button>
+<p class="msg err" id="lerr" role="alert" hidden></p>
+</form>
+</section>
+
+<section id="app" hidden>
+<div class="head pad">
+<div><p class="label"><b>Organiser</b>First edition</p><h1 class="cond">Judging</h1></div>
+<div class="lock"><label for="deadline" style="margin:0">Jury deadline</label><input id="deadline" type="date" style="width:auto;min-height:38px;padding:4px 10px"><button class="btn ghost sm" id="deadlinebtn" type="button">Save date</button><span id="lockstate"></span><button class="btn ghost sm" id="lockbtn" type="button"></button></div>
+</div>
+<nav class="tabs pad" role="tablist">
+<button type="button" role="tab" data-tab="jurors" aria-selected="true">Jurors</button>
+<button type="button" role="tab" data-tab="entries" aria-selected="false">Entries</button>
+<button type="button" role="tab" data-tab="results" aria-selected="false">Results</button>
+</nav>
+
+<div class="view pad" id="v-jurors">
+<div class="grid2">
+<div class="box">
+<h2>Add a juror</h2>
+<form class="form" id="jf" novalidate>
+<div><label for="jname">Name</label><input id="jname" type="text" maxlength="80" placeholder="Full name" required></div>
+<div><label for="jlabel">Label shown on reports</label><input id="jlabel" type="text" maxlength="40" value="Juror A" required></div>
+<div><label for="jinst">Instrument</label><select id="jinst"></select></div>
+<button class="btn" type="submit">Add juror</button>
+<p class="msg" id="jmsg" role="status" hidden></p>
+</form>
+<div class="codebox" id="codebox" hidden>
+<p id="codefor"></p>
+<b id="codeval"></b>
+<p>Send this code to the juror with the link to the jury room. It is shown only once. If it is lost, make a new one.</p>
+</div>
+</div>
+<div>
+<div class="scroll"><table><thead><tr><th>Label</th><th>Name</th><th>Instrument</th><th>Marked</th><th></th></tr></thead><tbody id="jrows"></tbody></table></div>
+</div>
+</div>
+</div>
+
+<div class="view pad" id="v-entries" hidden>
+<div class="grid2">
+<div class="box">
+<h2>Add entries</h2>
+<p class="hint">Copy these columns from the Entries sheet and paste them here, one entry per line: Entry ID, Instrument, Group, Programme, Video link. Entrants' names stay in the sheet. An Entry ID that already exists is updated.</p>
+<form class="form" id="ef" novalidate>
+<div><label for="paste">Rows to add</label><textarea id="paste" spellcheck="false" placeholder="SAX-B-014&#9;Saxophone&#9;B&#9;Glazunov, Concerto (opening section)&#9;https://youtu.be/..."></textarea></div>
+<button class="btn" type="submit">Add entries</button>
+<p class="msg" id="emsg" role="status" hidden></p>
+</form>
+</div>
+<div>
+<div class="tools"><label for="efilter" style="margin:0">Show</label><select id="efilter"></select><span class="small" id="ecount"></span></div>
+<div class="scroll"><table><thead><tr><th>Entry ID</th><th>Instrument</th><th>Group</th><th>Video</th><th>Marked</th><th></th></tr></thead><tbody id="erows"></tbody></table></div>
+</div>
+</div>
+</div>
+
+<div class="view pad" id="v-results" hidden>
+<div class="tools">
+<label for="rfilter" style="margin:0">Show</label><select id="rfilter"></select>
+<a class="btn ghost sm" href="/api/admin/export?type=results">Download results (CSV)</a>
+<a class="btn ghost sm" href="/api/admin/export?type=scores">Download all marks and comments (CSV)</a>
+</div>
+<p class="hint">A juror who knows an entrant, for example their own pupil, declares a conflict and does not mark that entry; its average comes from the other jurors. Each juror's mark is the average of four criteria out of 10. The result is the average of the jurors' marks. Awards go by points: 9.0 and above First Prize, 8.0 Second, 7.0 Third, 6.0 Diploma, below 6.0 Certificate of Participation.</p>
+<div class="scroll"><table><thead><tr><th>Entry ID</th><th>Instrument</th><th>Group</th><th class="num">Jurors</th><th class="num">Average /10</th><th>Award</th><th class="num">Sound</th><th class="num">Technique</th><th class="num">Musicianship</th><th class="num">Artistry</th></tr></thead><tbody id="rrows"></tbody></table></div>
+</div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let st = null;
+let tab = 'jurors';
+
+async function call(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  let j = {};
+  try { j = await r.json(); } catch {}
+  if (r.status === 401 && path !== '/api/admin/login') { showLogin(); throw new Error(j.error || 'Please log in.'); }
+  if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+  return j;
+}
+function showLogin() { $('app').hidden = true; $('login').hidden = false; $('logout').hidden = true; setTimeout(() => $('pw').focus(), 0); }
+function td(text, cls) { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text; return c; }
+function say(el, text, ok) { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); el.hidden = false; }
+
+$('lf').addEventListener('submit', async e => {
+  e.preventDefault(); $('lerr').hidden = true;
+  try { await call('/api/admin/login', { password: $('pw').value }); $('pw').value = ''; await load(); }
+  catch (err) { $('lerr').textContent = err.message; $('lerr').hidden = false; }
+});
+$('logout').addEventListener('click', async () => { await call('/api/logout', {}).catch(() => {}); showLogin(); });
+
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+  for (const v of ['jurors', 'entries', 'results']) $('v-' + v).hidden = v !== tab;
+  if (tab === 'results') loadResults();
+}));
+
+async function load() {
+  st = await call('/api/admin/state');
+  $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false;
+  if (!$('jinst').options.length) {
+    for (const i of st.instruments) $('jinst').add(new Option(i, i));
+    for (const sel of ['efilter', 'rfilter']) { $(sel).add(new Option('All instruments', '')); for (const i of st.instruments) $(sel).add(new Option(i, i)); }
+  }
+  $('lockstate').textContent = st.locked ? 'Judging is closed: marks are frozen.' : 'Judging is open: jurors can mark and change marks.';
+  $('lockbtn').textContent = st.locked ? 'Reopen judging' : 'Close judging';
+  $('deadline').value = st.deadline || '';
+  renderJurors(); renderEntries();
+  if (tab === 'results') loadResults();
+}
+
+$('deadlinebtn').addEventListener('click', async () => {
+  try { await call('/api/admin/deadline', { deadline: $('deadline').value }); await load(); $('deadlinebtn').textContent = 'Saved'; setTimeout(() => $('deadlinebtn').textContent = 'Save date', 1500); }
+  catch (err) { alert(err.message); }
+});
+$('lockbtn').addEventListener('click', async () => {
+  if (!st.locked && !confirm('Close judging? Jurors will no longer be able to change their marks.')) return;
+  await call('/api/admin/lock', { locked: !st.locked }); await load();
+});
+
+function renderJurors() {
+  const tb = $('jrows'); tb.innerHTML = '';
+  if (!st.jurors.length) { const r = tb.insertRow(); const c = td('No jurors yet. Add the first one on the left.', 'empty'); c.colSpan = 5; r.append(c); return; }
+  for (const j of st.jurors) {
+    const r = document.createElement('tr');
+    r.append(td(j.label), td(j.name), td(j.instrument));
+    const p = document.createElement('td'); const w = document.createElement('div'); w.className = 'prog';
+    const bar = document.createElement('div'); bar.className = 'bar'; const i = document.createElement('i'); i.style.width = j.total ? (j.done / j.total * 100) + '%' : '0'; bar.append(i);
+    const t = document.createElement('span'); t.textContent = j.done + ' of ' + j.total + (j.recused ? ' (' + j.recused + ' conflict' + (j.recused > 1 ? 's' : '') + ')' : ''); w.append(bar, t); p.append(w); r.append(p);
+    const a = document.createElement('td'); a.className = 'act';
+    const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn ghost sm'; nb.textContent = 'New code';
+    nb.addEventListener('click', async () => {
+      if (!confirm('Make a new code for ' + j.name + '? The old code stops working.')) return;
+      const res = await call('/api/admin/jurors/reset', { id: j.id }); showCode(res.name, res.code);
+    });
+    const db = document.createElement('button'); db.type = 'button'; db.className = 'btn danger sm'; db.textContent = 'Remove';
+    db.addEventListener('click', async () => {
+      if (!confirm('Remove ' + j.name + ' and delete all their marks? This cannot be undone.')) return;
+      await call('/api/admin/jurors/delete', { id: j.id }); await load();
+    });
+    a.append(nb, db); r.append(a); tb.append(r);
+  }
+}
+function showCode(name, code) {
+  $('codefor').textContent = 'Access code for ' + name;
+  $('codeval').textContent = code;
+  $('codebox').hidden = false;
+  $('codebox').scrollIntoView({ block: 'nearest' });
+}
+$('jf').addEventListener('submit', async e => {
+  e.preventDefault(); $('jmsg').hidden = true;
+  try {
+    const res = await call('/api/admin/jurors', { name: $('jname').value, label: $('jlabel').value, instrument: $('jinst').value });
+    showCode(res.name, res.code);
+    $('jname').value = '';
+    const m = $('jlabel').value.match(/^(.*?)([A-Y])$/);
+    if (m) $('jlabel').value = m[1] + String.fromCharCode(m[2].charCodeAt(0) + 1);
+    await load();
+  } catch (err) { say($('jmsg'), err.message); }
+});
+
+function renderEntries() {
+  const f = $('efilter').value;
+  const list = st.entries.filter(e => !f || e.instrument === f);
+  $('ecount').textContent = list.length + (list.length === 1 ? ' entry' : ' entries');
+  const tb = $('erows'); tb.innerHTML = '';
+  if (!list.length) { const r = tb.insertRow(); const c = td('No entries yet.', 'empty'); c.colSpan = 6; r.append(c); return; }
+  for (const e of list) {
+    const r = document.createElement('tr');
+    r.append(td(e.code), td(e.instrument), td(e.age_group));
+    const v = document.createElement('td');
+    if (e.video_url) { const a = document.createElement('a'); a.href = e.video_url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open'; v.append(a); } else v.textContent = '–';
+    r.append(v, td(e.done + ' of ' + (e.jurors - e.recused) + (e.recused ? ' · ' + e.recused + ' conflict' : '')));
+    const a = document.createElement('td'); a.className = 'act';
+    const db = document.createElement('button'); db.type = 'button'; db.className = 'btn danger sm'; db.textContent = 'Remove';
+    db.addEventListener('click', async () => {
+      if (!confirm('Remove entry ' + e.code + ' and all its marks? This cannot be undone.')) return;
+      await call('/api/admin/entries/delete', { id: e.id }); await load();
+    });
+    a.append(db); r.append(a); tb.append(r);
+  }
+}
+$('efilter').addEventListener('change', renderEntries);
+
+$('ef').addEventListener('submit', async e => {
+  e.preventDefault(); $('emsg').hidden = true;
+  const lines = $('paste').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const rows = [];
+  for (const l of lines) {
+    const p = (l.includes('\t') ? l.split('\t') : l.split(/\s*;\s*/)).map(x => x.trim());
+    if (/^entry id$/i.test(p[0])) continue;
+    rows.push({ code: p[0], instrument: p[1], group: p[2], programme: p[3] || '', video: p[4] || '' });
+  }
+  if (!rows.length) return say($('emsg'), 'Paste at least one row first.');
+  try {
+    const res = await call('/api/admin/entries', { rows });
+    let text = res.saved + (res.saved === 1 ? ' entry saved.' : ' entries saved.');
+    if (res.errors.length) text += ' Not saved: ' + res.errors.map(x => 'line ' + x.line + ' (' + x.error + ')').join('; ');
+    say($('emsg'), text, !res.errors.length);
+    if (!res.errors.length) $('paste').value = '';
+    await load();
+  } catch (err) { say($('emsg'), err.message); }
+});
+
+async function loadResults() {
+  const res = await call('/api/admin/results');
+  const f = $('rfilter').value;
+  const tb = $('rrows'); tb.innerHTML = '';
+  const list = res.results.filter(r => !f || r.instrument === f);
+  if (!list.length) { const r = tb.insertRow(); const c = td('No entries yet.', 'empty'); c.colSpan = 10; r.append(c); return; }
+  const fmt = n => n === null ? '–' : n.toFixed(2);
+  for (const x of list) {
+    const r = document.createElement('tr');
+    r.append(td(x.code), td(x.instrument), td(x.group), td(x.submitted + ' of ' + x.jurors + (x.recused ? ' · ' + x.recused + ' conflict' : ''), 'num'), td(fmt(x.average), 'num'));
+    const a = td(x.award || 'Awaiting marks', 'award' + (x.award === 'Laureate, First Prize' ? ' first' : ''));
+    r.append(a, td(fmt(x.sound), 'num'), td(fmt(x.technique), 'num'), td(fmt(x.musicianship), 'num'), td(fmt(x.artistry), 'num'));
+    tb.append(r);
+  }
+}
+$('rfilter').addEventListener('change', loadResults);
+
+load().catch(() => showLogin());
+}
+</script>
+</body>
+</html>
