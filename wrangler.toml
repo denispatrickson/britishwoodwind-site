@@ -1,4 +1,4 @@
-name = "britishwoodwind"
+name = "britishwoodwind-site"
 main = "dist/worker.js"
 compatibility_date = "2024-11-01"
 workers_dev = true
