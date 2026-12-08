@@ -36,6 +36,7 @@ export default {
       if (url.pathname === '/admin' || url.pathname === '/admin/') return page(ADMIN_HTML);
       if (url.pathname === '/apply' || url.pathname === '/apply/') return page(APPLY_HTML);
       if (url.pathname.startsWith('/api/')) return await api(request, await withSecrets(rawEnv), url);
+      if (url.pathname === '/admin/diploma' || url.pathname === '/admin/diplomas' || url.pathname === '/admin/report') return await documents(request, await withSecrets(rawEnv), url);
       if (rawEnv.ASSETS) return rawEnv.ASSETS.fetch(request);
       return new Response('Not found', { status: 404 });
     } catch (err) {
@@ -44,6 +45,138 @@ export default {
     }
   }
 };
+
+// ---------- diplomas and jury reports (organiser only) ----------
+const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LOOK = {
+  'Laureate, First Prize': ['Laureate', 'First Prize', '#f5a300', 104, 'This diploma is awarded to'],
+  'Laureate, Second Prize': ['Laureate', 'Second Prize', '#c9cdd2', 104, 'This diploma is awarded to'],
+  'Laureate, Third Prize': ['Laureate', 'Third Prize', '#d39a6a', 104, 'This diploma is awarded to'],
+  'Diploma': ['Award of', 'Diploma', '#f2f2f2', 104, 'This diploma is awarded to'],
+  'Certificate of Participation': ['Certificate of', 'Participation', '#d6d6d6', 84, 'This certificate is awarded to']
+};
+async function entryResult(env, entry) {
+  const DB = env.DB;
+  const app = await DB.prepare('SELECT name FROM applications WHERE entry_id = ?').bind(entry.id).first();
+  const jurors = (await DB.prepare('SELECT id, name, label FROM jurors WHERE instrument = ? ORDER BY label').bind(entry.instrument).all()).results;
+  const scores = (await DB.prepare('SELECT s.*, j.label, j.name AS juror_name FROM scores s JOIN jurors j ON j.id = s.juror_id WHERE s.entry_id = ? AND s.submitted = 1 ORDER BY j.label').bind(entry.id).all()).results;
+  const recused = (await DB.prepare('SELECT COUNT(*) AS n FROM scores WHERE entry_id = ? AND recused = 1').bind(entry.id).first()).n;
+  const average = scores.length ? round2(scores.reduce((a, s) => a + mark(s), 0) / scores.length) : null;
+  return { entry, name: app ? app.name : '', jurors, scores, recused, average, award: average === null ? '' : award(average), expected: jurors.length - recused };
+}
+function docShell(title, size, body, toolbar) {
+  return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+@page{size:${size};margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#2a2a2a;font-family:Inter,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;background:#0e0e0e;border-bottom:1px solid #2b2b2b;color:#d6d6d6;font-size:14px}
+.bar a,.bar button{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid #2b2b2b;background:none;color:#d6d6d6;font:inherit;text-decoration:none;cursor:pointer}
+.bar .main{background:#f5a300;border-color:#f5a300;color:#0e0e0e;font-weight:500}
+.bar .warn{color:#f5a300}
+.sheet{margin:24px auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.page-break{break-after:page}
+@media print{body{background:none}.bar{display:none}.sheet{margin:0;box-shadow:none}}
+</style></head><body>${toolbar}${body}</body></html>`;
+}
+function diplomaSheet(r) {
+  const look = LOOK[r.award] || LOOK['Certificate of Participation'];
+  const pic = { Saxophone: 'nom-saxophone', Flute: 'nom-flute', Clarinet: 'nom-clarinet' }[r.entry.instrument] || 'nom-saxophone';
+  const signers = r.jurors.slice(0, 3).map(j => [j.name, 'Jury member']).concat([['Denis Patrickson', 'Competition chair']]);
+  return `<div class="sheet" style="position:relative;width:1123px;height:794px;overflow:hidden;background:#0e0e0e;color:#d6d6d6;border-top:4px solid ${look[2]};border-bottom:4px solid ${look[2]}">
+<img src="/img/${pic}.jpg" alt="" style="position:absolute;top:0;right:0;width:480px;height:100%;object-fit:cover;object-position:center 55%">
+<div style="position:absolute;top:0;right:0;width:480px;height:100%;background:linear-gradient(90deg,#0e0e0e 0%,rgba(14,14,14,.55) 22%,rgba(14,14,14,0) 50%)"></div>
+<div style="position:relative;height:100%;padding:46px 64px 42px;width:720px;display:flex;flex-direction:column;justify-content:space-between">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px">
+<p style="margin:0;font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:24px;line-height:.92;color:#d6d6d6">British Woodwind<br><span style="color:#f5a300">Music Competition</span></p>
+<p style="margin:0;font-size:13px;line-height:1.45;color:#8d8d8d;text-align:right">First edition<br>London, ${esc(r.year)}</p>
+</div>
+<div>
+<p style="margin:0;font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:34px;line-height:.95;color:#d6d6d6">${look[0]}</p>
+<h1 style="margin:2px 0 0;font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:${look[3]}px;line-height:.88;color:${look[2]}">${look[1]}</h1>
+<p style="margin:34px 0 6px;font-size:15px;color:#8d8d8d">${look[4]}</p>
+<p style="margin:0;font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:${r.name.length > 24 ? 44 : 58}px;line-height:.95;color:#f2f2f2">${esc(r.name || '—')}</p>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px;border-top:1px solid #3a3a3a;padding-top:12px">
+<div><p style="margin:0;font-size:12px;color:#8d8d8d">Nomination</p><p style="margin:2px 0 0;font-size:15px;font-weight:500;color:#f2f2f2">${esc(r.entry.instrument)}</p></div>
+<div><p style="margin:0;font-size:12px;color:#8d8d8d">Age group</p><p style="margin:2px 0 0;font-size:15px;font-weight:500;color:#f2f2f2">${esc(r.entry.age_group + ', ' + GROUPS[r.entry.age_group])}</p></div>
+<div><p style="margin:0;font-size:12px;color:#8d8d8d">Entry</p><p style="margin:2px 0 0;font-size:15px;font-weight:500;color:#f2f2f2">${esc(r.entry.code)}</p></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(${signers.length},minmax(0,1fr));gap:18px">
+${signers.map(([n, role]) => `<div style="border-top:1px solid #6a6a6a;padding-top:8px"><p style="margin:0;font-size:13px;font-weight:500;color:#f2f2f2">${esc(n)}</p><p style="margin:0;font-size:12px;color:#8d8d8d">${role}</p></div>`).join('')}
+</div>
+</div>
+<p style="position:absolute;right:36px;bottom:40px;margin:0;font-size:13px;color:#d6d6d6;text-align:right;line-height:1.45">Organised by the Classical Saxophone Association<br><span style="color:#f5a300;font-weight:500">britishwoodwind.com</span></p>
+</div>`;
+}
+function reportSheet(r) {
+  const f1 = n => n === null || n === undefined ? '–' : (n / 10).toFixed(1);
+  const f2 = n => n === null ? '–' : n.toFixed(2);
+  const th = 'text-align:right;font-weight:500;font-size:12px;color:#555;padding:8px 0;border-bottom:1px solid #0e0e0e';
+  const rows = CRIT.map(k => {
+    const avg = r.scores.length ? r.scores.reduce((a, s) => a + s[k] / 10, 0) / r.scores.length : null;
+    return `<tr><td style="padding:9px 0;border-bottom:1px solid #c9c9c9">${CRIT_NAMES[k]} <span style="color:#555">/10</span></td>${r.scores.map(s => `<td style="text-align:right;border-bottom:1px solid #c9c9c9">${f1(s[k])}</td>`).join('')}<td style="text-align:right;font-weight:500;border-bottom:1px solid #c9c9c9">${f2(avg)}</td></tr>`;
+  }).join('');
+  const markRow = `<tr><td style="padding:10px 0;font-weight:500">Juror mark <span style="color:#555;font-weight:400">/10, average of four</span></td>${r.scores.map(s => `<td style="text-align:right;font-weight:500">${mark(s).toFixed(2)}</td>`).join('')}<td style="text-align:right;font-weight:500">${f2(r.average)}</td></tr>`;
+  const programme = esc(r.entry.programme || '').split('\n').filter(Boolean).map((l, i) => (i + 1) + '. ' + l).join('<br>');
+  return `<div class="sheet" style="width:794px;min-height:1123px;background:#fbfaf7;color:#0e0e0e;border-top:6px solid #f5a300;padding:48px 60px 44px;display:flex;flex-direction:column;gap:26px">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;border-bottom:1px solid #0e0e0e;padding-bottom:18px">
+<p style="margin:0;font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:22px;line-height:.92">British Woodwind<br><span style="color:#a86f00">Music Competition</span></p>
+<div style="text-align:right"><h1 style="margin:0;font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:40px;line-height:.9">Jury report</h1><p style="margin:6px 0 0;font-size:12px;color:#555">First edition, ${esc(r.year)}</p></div>
+</div>
+<div>
+<div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:20px">
+<div><p style="margin:0;font-size:12px;color:#555">Entrant</p><p style="margin:2px 0 0;font-size:16px;font-weight:500">${esc(r.name || '—')}</p></div>
+<div><p style="margin:0;font-size:12px;color:#555">Entry</p><p style="margin:2px 0 0;font-size:16px;font-weight:500">${esc(r.entry.code)}</p></div>
+<div><p style="margin:0;font-size:12px;color:#555">Nomination</p><p style="margin:2px 0 0;font-size:16px;font-weight:500">${esc(r.entry.instrument)}</p></div>
+<div><p style="margin:0;font-size:12px;color:#555">Age group</p><p style="margin:2px 0 0;font-size:16px;font-weight:500">${esc(r.entry.age_group + ', ' + GROUPS[r.entry.age_group])}</p></div>
+</div>
+<p style="margin:16px 0 2px;font-size:12px;color:#555">Programme</p>
+<p style="margin:0;font-size:14px;line-height:1.5">${programme || '–'}</p>
+</div>
+${r.scores.length ? `<table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="${th};text-align:left">Criterion</th>${r.scores.map(s => `<th style="${th}">${esc(s.label)}</th>`).join('')}<th style="${th}">Average</th></tr></thead><tbody>${rows}${markRow}</tbody></table>
+<div style="background:#f5a300;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:20px">
+<div><p style="margin:0;font-size:12px">Result</p><p style="margin:2px 0 0;font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:30px;line-height:1">${esc(r.award)}</p></div>
+<p style="margin:0;font-family:Anton,Impact,sans-serif;font-size:40px;line-height:1">${f2(r.average)}<span style="font-family:Inter,sans-serif;font-size:14px;margin-left:6px">/ 10</span></p>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<p style="margin:0;font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:22px;line-height:1">Jury comments</p>
+${r.scores.map(s => `<div style="border-top:1px solid #c9c9c9;padding-top:10px"><p style="margin:0 0 4px;font-size:12px;color:#555">${esc(s.label)}</p><p style="margin:0;font-size:14px;line-height:1.5;white-space:pre-line">${esc(s.comment)}</p></div>`).join('')}
+</div>` : `<p style="margin:0;font-size:16px">No marks have been submitted for this entry yet.</p>`}
+<p style="margin:auto 0 0;font-size:12px;line-height:1.5;color:#555;border-top:1px solid #0e0e0e;padding-top:10px">Jurors mark alone and see only the entry number, never the entrant’s name. Each juror’s mark is the average of four criteria out of 10; the result is the average of the jurors’ marks. Organised by the Classical Saxophone Association, London. britishwoodwind.com</p>
+</div>`;
+}
+async function documents(request, env, url) {
+  if (!(await isAdmin(request, env))) return Response.redirect(url.origin + '/admin', 302);
+  const DB = env.DB;
+  const year = (await closingDate(env)).slice(0, 4);
+  const docHeaders = { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', ...SEC };
+  if (url.pathname === '/admin/diplomas') {
+    const inst = INSTRUMENTS.find(i => i === url.searchParams.get('instrument'));
+    const entries = (await DB.prepare('SELECT * FROM entries ORDER BY instrument, age_group, code').all()).results.filter(e => !inst || e.instrument === inst);
+    const results = [];
+    for (const e of entries) { const r = await entryResult(env, e); if (r.average !== null) results.push(Object.assign(r, { year })); }
+    const bar = `<div class="bar"><button class="main" onclick="print()">Print or save as PDF</button><a href="/admin">Back to the organiser panel</a><span>${results.length} diploma${results.length === 1 ? '' : 's'}${inst ? ', ' + esc(inst) : ''}. In the print window choose “Save as PDF”.</span></div>`;
+    const body = results.length ? results.map((r, i) => `<div class="${i < results.length - 1 ? 'page-break' : ''}">${diplomaSheet(r)}</div>`).join('') : '<p style="color:#d6d6d6;text-align:center;padding:60px">No entry has marks yet.</p>';
+    return new Response(docShell('Diplomas · BWMC', 'A4 landscape', body, bar), { headers: docHeaders });
+  }
+  const entry = await DB.prepare('SELECT * FROM entries WHERE code = ?').bind(String(url.searchParams.get('code') || '').toUpperCase()).first();
+  if (!entry) return new Response(docShell('Not found', 'A4', '<p style="color:#d6d6d6;text-align:center;padding:60px">Entry not found.</p>', ''), { status: 404, headers: docHeaders });
+  const r = Object.assign(await entryResult(env, entry), { year });
+  const q = '?code=' + encodeURIComponent(entry.code);
+  const status = r.scores.length < r.expected ? `<span class="warn">Provisional: ${r.scores.length} of ${r.expected} jurors have submitted marks.</span>` : `<span>Every juror has submitted marks.</span>`;
+  if (url.pathname === '/admin/report') {
+    const bar = `<div class="bar"><button class="main" onclick="print()">Print or save as PDF</button><a href="/admin/diploma${q}">Diploma</a><a href="/admin">Back to the organiser panel</a>${status}</div>`;
+    return new Response(docShell('Jury report ' + entry.code, 'A4 portrait', reportSheet(r), bar), { headers: docHeaders });
+  }
+  if (r.average === null) {
+    const bar = `<div class="bar"><a href="/admin">Back to the organiser panel</a><span class="warn">No marks yet, so there is no diploma for ${esc(entry.code)}.</span></div>`;
+    return new Response(docShell('Diploma ' + entry.code, 'A4 landscape', '', bar), { headers: docHeaders });
+  }
+  const bar = `<div class="bar"><button class="main" onclick="print()">Print or save as PDF</button><a href="/admin/report${q}">Jury report</a><a href="/admin">Back to the organiser panel</a>${status}</div>`;
+  return new Response(docShell('Diploma ' + entry.code, 'A4 landscape', diplomaSheet(r), bar), { headers: docHeaders });
+}
 
 function page(html) {
   return new Response(html, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', ...SEC } });
@@ -94,11 +227,12 @@ function safeEq(a, b) {
 async function cookieFor(env, payload) {
   const body = b64u(JSON.stringify({ ...payload, exp: Date.now() + SESSION_HOURS * 3600e3 }));
   const sig = await hmac(env, body);
-  return `bwmc=${body}.${sig}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}`;
+  return `${payload.r === 'a' ? 'bwmca' : 'bwmc'}=${body}.${sig}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}`;
 }
 const CLEAR = 'bwmc=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0';
-async function session(request, env) {
-  const m = (request.headers.get('cookie') || '').match(/(?:^|;\s*)bwmc=([^;]+)/);
+const CLEAR_ADMIN = 'bwmca=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0';
+async function session(request, env, name = 'bwmc') {
+  const m = (request.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
   if (!m) return null;
   const [body, sig] = m[1].split('.');
   if (!body || !sig || !safeEq(sig, await hmac(env, body))) return null;
@@ -134,7 +268,7 @@ async function getJuror(request, env) {
   return j && j.code_hash.slice(0, 12) === s.v ? j : null;
 }
 async function isAdmin(request, env) {
-  const s = await session(request, env);
+  const s = await session(request, env, 'bwmca');
   return !!(s && s.r === 'a');
 }
 async function isLocked(env) {
@@ -193,7 +327,7 @@ async function api(request, env, url) {
   const ip = request.headers.get('cf-connecting-ip') || 'local';
   const DB = env.DB;
 
-  if (path === '/api/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': CLEAR });
+  if (path === '/api/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': body.role === 'admin' ? CLEAR_ADMIN : CLEAR });
 
   // ----- juror -----
   if (path === '/api/login' && method === 'POST') {

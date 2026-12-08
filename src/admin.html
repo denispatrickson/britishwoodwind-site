@@ -133,9 +133,10 @@ td.act .btn{margin-left:6px}
 <label for="rfilter" style="margin:0">Show</label><select id="rfilter"></select>
 <a class="btn ghost sm" href="/api/admin/export?type=results">Download results (CSV)</a>
 <a class="btn ghost sm" href="/api/admin/export?type=scores">Download all marks and comments (CSV)</a>
+<a class="btn sm" id="alldip" href="/admin/diplomas" target="_blank" rel="noopener">All diplomas (PDF)</a>
 </div>
 <p class="hint">A juror who knows an entrant, for example their own pupil, declares a conflict and does not mark that entry; its average comes from the other jurors. Each juror's mark is the average of four criteria out of 10. The result is the average of the jurors' marks. Awards go by points: 9.0 and above First Prize, 8.0 Second, 7.0 Third, 6.0 Diploma, below 6.0 Certificate of Participation.</p>
-<div class="scroll"><table><thead><tr><th>Entry ID</th><th>Instrument</th><th>Group</th><th class="num">Jurors</th><th class="num">Average /10</th><th>Award</th><th class="num">Sound</th><th class="num">Technique</th><th class="num">Musicianship</th><th class="num">Artistry</th></tr></thead><tbody id="rrows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Entry ID</th><th>Instrument</th><th>Group</th><th class="num">Jurors</th><th class="num">Average /10</th><th>Award</th><th class="num">Sound</th><th class="num">Technique</th><th class="num">Musicianship</th><th class="num">Artistry</th><th>Documents</th></tr></thead><tbody id="rrows"></tbody></table></div>
 </div>
 </section>
 </main>
@@ -163,7 +164,7 @@ $('lf').addEventListener('submit', async e => {
   try { await call('/api/admin/login', { password: $('pw').value }); $('pw').value = ''; await load(); }
   catch (err) { $('lerr').textContent = err.message; $('lerr').hidden = false; }
 });
-$('logout').addEventListener('click', async () => { await call('/api/logout', {}).catch(() => {}); showLogin(); });
+$('logout').addEventListener('click', async () => { await call('/api/logout', { role: 'admin' }).catch(() => {}); showLogin(); });
 
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
   tab = b.dataset.tab;
@@ -342,17 +343,25 @@ async function loadResults() {
   const f = $('rfilter').value;
   const tb = $('rrows'); tb.innerHTML = '';
   const list = res.results.filter(r => !f || r.instrument === f);
-  if (!list.length) { const r = tb.insertRow(); const c = td('No entries yet.', 'empty'); c.colSpan = 10; r.append(c); return; }
+  if (!list.length) { const r = tb.insertRow(); const c = td('No entries yet.', 'empty'); c.colSpan = 11; r.append(c); return; }
   const fmt = n => n === null ? '–' : n.toFixed(2);
   for (const x of list) {
     const r = document.createElement('tr');
     r.append(td(x.code), td(x.instrument), td(x.group), td(x.submitted + ' of ' + x.jurors + (x.recused ? ' · ' + x.recused + ' conflict' : ''), 'num'), td(fmt(x.average), 'num'));
     const a = td(x.award || 'Awaiting marks', 'award' + (x.award === 'Laureate, First Prize' ? ' first' : ''));
     r.append(a, td(fmt(x.sound), 'num'), td(fmt(x.technique), 'num'), td(fmt(x.musicianship), 'num'), td(fmt(x.artistry), 'num'));
+    const d = document.createElement('td'); d.className = 'act';
+    if (x.submitted) {
+      for (const [label, path] of [['Diploma', '/admin/diploma'], ['Jury report', '/admin/report']]) {
+        const l = document.createElement('a'); l.className = 'btn ghost sm'; l.textContent = label; l.target = '_blank'; l.rel = 'noopener';
+        l.href = path + '?code=' + encodeURIComponent(x.code); d.append(l);
+      }
+    } else d.textContent = '–';
+    r.append(d);
     tb.append(r);
   }
 }
-$('rfilter').addEventListener('change', loadResults);
+$('rfilter').addEventListener('change', () => { $('alldip').href = '/admin/diplomas' + ($('rfilter').value ? '?instrument=' + encodeURIComponent($('rfilter').value) : ''); loadResults(); });
 
 load().catch(() => showLogin());
 }
