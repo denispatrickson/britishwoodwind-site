@@ -50,14 +50,14 @@ td.act .btn{margin-left:6px}
 <div class="strip pad">Organiser panel. Names are visible only here: jurors see entry numbers only.</div>
 <header class="top pad">
 <a class="word" href="/admin">British Woodwind<br><span>Music Competition</span></a>
-<div class="who"><button class="btn ghost sm" id="logout" type="button" hidden>Log out</button></div>
+<div class="who"><span class="small" id="whoami"></span><button class="btn ghost sm" id="logout" type="button" hidden>Log out</button></div>
 </header>
 
 <main>
 <section class="login" id="login" hidden>
 <h1 class="cond">Organiser<br><span class="acc">panel</span></h1>
 <form id="lf" novalidate>
-<div id="pwbox"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+<div id="pwbox"><div style="margin-bottom:14px"><label for="aemail">Email</label><input id="aemail" type="text" inputmode="email" autocomplete="username" required></div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
 <div id="codebox2" hidden><label for="otp">Code from the email sent to <span id="otpto"></span></label><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></div>
 <button class="btn" type="submit" id="loginbtn">Log in</button>
 <p class="msg err" id="lerr" role="alert" hidden></p>
@@ -156,6 +156,22 @@ td.act .btn{margin-left:6px}
 <button class="btn" type="submit">Save settings</button>
 <p class="msg" id="smsg" role="status" hidden></p>
 </form>
+<h2 style="margin-top:34px">Admins</h2>
+<p class="hint">Each admin logs in with their own email and password, and gets a code by email.</p>
+<ul id="adlist" style="list-style:none;margin:0 0 14px;padding:0"></ul>
+<form class="form" id="adf" novalidate>
+<div><label for="adname">Name</label><input id="adname" type="text" maxlength="80"></div>
+<div><label for="ademail">Email</label><input id="ademail" type="text" inputmode="email" maxlength="120"></div>
+<button class="btn ghost" type="submit">Add admin</button>
+<p class="msg" id="admsg" role="status" hidden></p>
+</form>
+<h2 style="margin-top:34px">My password</h2>
+<form class="form" id="pwf" novalidate>
+<div><label for="pwcur">Current password</label><input id="pwcur" type="password" autocomplete="current-password"></div>
+<div><label for="pwnew">New password, at least 10 characters</label><input id="pwnew" type="password" autocomplete="new-password"></div>
+<button class="btn ghost" type="submit">Change password</button>
+<p class="msg" id="pwmsg" role="status" hidden></p>
+</form>
 </div>
 <div>
 <div class="box" style="margin-bottom:18px">
@@ -185,7 +201,7 @@ async function call(path, body) {
   if (!r.ok) throw new Error(j.error || 'Something went wrong.');
   return j;
 }
-function showLogin() { $('app').hidden = true; $('login').hidden = false; $('logout').hidden = true; setTimeout(() => $('pw').focus(), 0); }
+function showLogin() { $('app').hidden = true; $('login').hidden = false; $('logout').hidden = true; $('whoami').textContent = ''; setTimeout(() => ($('aemail').value ? $('pw') : $('aemail')).focus(), 0); }
 function td(text, cls) { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text; return c; }
 function say(el, text, ok) { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); el.hidden = false; }
 
@@ -194,7 +210,7 @@ $('lf').addEventListener('submit', async e => {
   e.preventDefault(); $('lerr').hidden = true;
   try {
     if (!otpStep) {
-      const res = await call('/api/admin/login', { password: $('pw').value });
+      const res = await call('/api/admin/login', { email: $('aemail').value, password: $('pw').value });
       $('pw').value = '';
       if (res.step === 'code') {
         otpStep = true; $('pwbox').hidden = true; $('codebox2').hidden = false; $('otpto').textContent = res.to; $('loginbtn').textContent = 'Confirm';
@@ -202,7 +218,7 @@ $('lf').addEventListener('submit', async e => {
         setTimeout(() => $('otp').focus(), 0); return;
       }
     } else {
-      await call('/api/admin/login/code', { code: $('otp').value });
+      await call('/api/admin/login/code', { email: $('aemail').value, code: $('otp').value });
     }
     otpStep = false; $('pwbox').hidden = false; $('codebox2').hidden = true; $('otp').value = ''; $('loginbtn').textContent = 'Log in';
     await load();
@@ -225,6 +241,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
 async function load() {
   st = await call('/api/admin/state');
   $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false;
+  $('whoami').textContent = st.me ? st.me + ' ' : '';
   if (!$('jinst').options.length) {
     for (const i of st.instruments) $('jinst').add(new Option(i, i));
     for (const sel of ['efilter', 'rfilter']) { $(sel).add(new Option('All instruments', '')); for (const i of st.instruments) $(sel).add(new Option(i, i)); }
@@ -250,8 +267,37 @@ $('closingbtn').addEventListener('click', async () => {
   catch (err) { alert(err.message); }
 });
 
+async function loadAdmins() {
+  const res = await call('/api/admin/admins');
+  const ul = $('adlist'); ul.innerHTML = '';
+  for (const a of res.admins) {
+    const li = document.createElement('li'); li.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)';
+    const t = document.createElement('span'); t.textContent = a.name + ' · ' + a.email + (res.me && res.me.id === a.id ? ' (you)' : ''); li.append(t);
+    if (!res.me || res.me.id !== a.id) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn danger sm'; b.textContent = 'Remove';
+      b.addEventListener('click', async () => { if (!confirm('Remove ' + a.name + ' as admin? They will be logged out.')) return; try { await call('/api/admin/admins/remove', { id: a.id }); loadAdmins(); } catch (err) { alert(err.message); } });
+      li.append(b);
+    }
+    ul.append(li);
+  }
+}
+$('adf').addEventListener('submit', async e => {
+  e.preventDefault(); $('admsg').hidden = true;
+  try {
+    const res = await call('/api/admin/admins/add', { name: $('adname').value, email: $('ademail').value });
+    say($('admsg'), 'Added. Give ' + $('adname').value + ' this first password: ' + res.password + '  (shown once; they can change it under My password).', true);
+    $('adname').value = ''; $('ademail').value = ''; loadAdmins();
+  } catch (err) { say($('admsg'), err.message); }
+});
+$('pwf').addEventListener('submit', async e => {
+  e.preventDefault(); $('pwmsg').hidden = true;
+  try { await call('/api/admin/admins/password', { current: $('pwcur').value, password: $('pwnew').value }); $('pwcur').value = ''; $('pwnew').value = ''; say($('pwmsg'), 'Password changed.', true); }
+  catch (err) { say($('pwmsg'), err.message); }
+});
+
 async function loadSettings() {
   st = await call('/api/admin/state');
+  loadAdmins();
   $('s_org').value = st.settings.organiser_email || '';
   $('s_pay').value = st.settings.payment_link || '';
   $('s_pub').checked = !!st.settings.results_public;

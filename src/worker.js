@@ -81,7 +81,7 @@ async function saveProof(env, appId, file) {
   return { ok: true };
 }
 async function sendMail(env, m) {
-  const log = (status, error) => env.DB.prepare('INSERT INTO email_log (to_addr, subject, kind, ref, status, error) VALUES (?, ?, ?, ?, ?, ?)').bind(String(m.to), m.subject, m.kind || '', m.ref || '', status, error || '').run().catch(() => {});
+  const log = (status, error) => env.DB.prepare('INSERT INTO email_log (to_addr, subject, kind, ref, status, error) VALUES (?, ?, ?, ?, ?, ?)').bind(String(m.to), m.kind === 'login' ? m.subject.replace(/\d{4,}/g, '••••••') : m.subject, m.kind || '', m.ref || '', status, error || '').run().catch(() => {});
   if (env.LOCAL === '1') { await log('local', ''); return { ok: true }; }
   if (!env.EMAIL) { await log('failed', 'Email sending is not set up'); return { ok: false, error: 'Email sending is not set up yet.' }; }
   try {
@@ -331,11 +331,6 @@ async function withSecrets(env) {
   out.SESSION_SECRET = SESSION_KEY;
   return out;
 }
-async function adminHash(env) {
-  if (env.ADMIN_PASSWORD) return sha256(env.ADMIN_PASSWORD);
-  const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'admin_hash'").first();
-  return r && r.value ? r.value : null;
-}
 
 // ---------- crypto and sessions ----------
 const enc = new TextEncoder();
@@ -399,9 +394,18 @@ async function getJuror(request, env) {
   const j = await env.DB.prepare('SELECT id, name, label, instrument, code_hash FROM jurors WHERE id = ?').bind(s.id).first();
   return j && j.code_hash.slice(0, 12) === s.v ? j : null;
 }
-async function isAdmin(request, env) {
+async function currentAdmin(request, env) {
   const s = await session(request, env, 'bwmca');
-  return !!(s && s.r === 'a');
+  if (!s || s.r !== 'a' || !s.a) return null;
+  const a = await env.DB.prepare('SELECT id, name, email, pass_hash FROM admins WHERE id = ?').bind(s.a).first();
+  return a && a.pass_hash.slice(0, 12) === s.v ? a : null;
+}
+async function isAdmin(request, env) { return !!(await currentAdmin(request, env)); }
+const adminPayload = a => ({ r: 'a', a: a.id, v: a.pass_hash.slice(0, 12) });
+async function adminByEmail(env, email) {
+  email = String(email || '').trim().toLowerCase();
+  if (!email) return null;
+  return env.DB.prepare('SELECT id, name, email, pass_hash FROM admins WHERE lower(email) = ?').bind(email).first();
 }
 async function isLocked(env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'locked'").first();
@@ -653,33 +657,34 @@ async function api(request, env, url) {
   // ----- organiser -----
   if (path === '/api/admin/login/code' && method === 'POST') {
     if (await blocked(env, ip)) return json({ error: 'Too many attempts. Please wait 15 minutes.' }, 429);
-    const raw = await setting(env, 'admin_otp');
-    let otp = null; try { otp = JSON.parse(raw || 'null'); } catch {}
+    const adm = await adminByEmail(env, body.email);
+    if (!adm) return json({ error: 'The code has expired. Log in with your password again.' }, 401);
+    const key = 'admin_otp:' + adm.id;
+    let otp = null; try { otp = JSON.parse((await setting(env, key)) || 'null'); } catch {}
     if (!otp || Date.now() > otp.exp || otp.tries >= 5) return json({ error: 'The code has expired. Log in with your password again.' }, 401);
     if (!safeEq(await sha256(String(body.code || '').replace(/\D/g, '')), otp.hash)) {
-      otp.tries++; await setSetting(env, 'admin_otp', JSON.stringify(otp)); await failed(env, ip);
+      otp.tries++; await setSetting(env, key, JSON.stringify(otp)); await failed(env, ip);
       return json({ error: 'That code is not right. Check the latest email and try again.' }, 401);
     }
-    await setSetting(env, 'admin_otp', '');
+    await setSetting(env, key, '');
     await cleared(env, ip);
-    return json({ ok: true }, 200, { 'set-cookie': await cookieFor(env, { r: 'a' }) });
+    return json({ ok: true }, 200, { 'set-cookie': await cookieFor(env, adminPayload(adm)) });
   }
 
   if (path === '/api/admin/login' && method === 'POST') {
-    const want = await adminHash(env);
-    if (!want) return json({ error: 'The organiser password is not set yet.' }, 500);
     if (await blocked(env, ip)) return json({ error: 'Too many attempts. Please wait 15 minutes.' }, 429);
-    if (!safeEq(await sha256(String(body.password || '')), want)) { await failed(env, ip); return json({ error: 'Wrong password.' }, 401); }
-    const orgEmail = await organiserEmail(env);
-    if ((await setting(env, 'two_step')) !== '0' && orgEmail) {
+    const adm = await adminByEmail(env, body.email);
+    const ok = adm && safeEq(await sha256(String(body.password || '')), adm.pass_hash);
+    if (!ok) { await failed(env, ip); return json({ error: 'Wrong email or password.' }, 401); }
+    if ((await setting(env, 'two_step')) !== '0') {
       const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-      await setSetting(env, 'admin_otp', JSON.stringify({ hash: await sha256(code), exp: Date.now() + 10 * 60e3, tries: 0 }));
-      const sent = await sendMail(env, { to: orgEmail, kind: 'login', ref: '', subject: 'Your login code: ' + code, ...mailBody('Login code', `<p>Your code for the organiser panel is:</p><p style="font-size:32px;font-weight:700;letter-spacing:4px;margin:8px 0">${code}</p><p>It works for 10 minutes. If you did not try to log in, change the password.</p>`) });
+      await setSetting(env, 'admin_otp:' + adm.id, JSON.stringify({ hash: await sha256(code), exp: Date.now() + 10 * 60e3, tries: 0 }));
+      const sent = await sendMail(env, { to: adm.email, kind: 'login', ref: adm.name, subject: 'Your login code: ' + code, ...mailBody('Login code', `<p>Dear ${esc(adm.name)},</p><p>Your code for the organiser panel is:</p><p style="font-size:32px;font-weight:700;letter-spacing:4px;margin:8px 0">${code}</p><p>It works for 10 minutes. If you did not try to log in, tell the competition chair and change your password.</p>`) });
       if (!sent.ok) return json({ error: 'The login code could not be emailed: ' + sent.error }, 500);
-      return json({ ok: true, step: 'code', to: orgEmail.replace(/^(.).*(@.*)$/, '$1•••$2'), ...(env.LOCAL === '1' ? { devCode: code } : {}) });
+      return json({ ok: true, step: 'code', to: adm.email.replace(/^(.).*(@.*)$/, '$1•••$2'), ...(env.LOCAL === '1' ? { devCode: code } : {}) });
     }
     await cleared(env, ip);
-    return json({ ok: true }, 200, { 'set-cookie': await cookieFor(env, { r: 'a' }) });
+    return json({ ok: true }, 200, { 'set-cookie': await cookieFor(env, adminPayload(adm)) });
   }
 
   if (path.startsWith('/api/admin/')) {
@@ -691,7 +696,7 @@ async function api(request, env, url) {
       const subs = (await DB.prepare('SELECT COUNT(*) AS n FROM subscribers').first()).n;
       return json({ locked: await isLocked(env), deadline: await getDeadline(env), open: await entriesOpen(env), closing: await closingDate(env), instruments: INSTRUMENTS, groups: GROUPS, jurors, entries,
         settings: { organiser_email: await organiserEmail(env), payment_link: await setting(env, 'payment_link') || '', results_public: (await setting(env, 'results_public')) === '1', two_step: (await setting(env, 'two_step')) !== '0' },
-        email: !!env.EMAIL || env.LOCAL === '1', subscribers: subs });
+        email: !!env.EMAIL || env.LOCAL === '1', subscribers: subs, me: ((await currentAdmin(request, env)) || {}).name || '' });
     }
 
     if (path === '/api/admin/applications' && method === 'GET') {
@@ -758,6 +763,43 @@ async function api(request, env, url) {
       if ('results_public' in v) await setSetting(env, 'results_public', v.results_public ? '1' : '0');
       if ('two_step' in v) await setSetting(env, 'two_step', v.two_step ? '1' : '0');
       return json({ ok: true });
+    }
+
+    if (path === '/api/admin/admins' && method === 'GET') {
+      const me = await currentAdmin(request, env);
+      const list = (await DB.prepare('SELECT id, name, email, created_at FROM admins ORDER BY id').all()).results;
+      return json({ me: me ? { id: me.id, name: me.name, email: me.email } : null, admins: list });
+    }
+
+    if (path === '/api/admin/admins/add' && method === 'POST') {
+      const name = String(body.name || '').trim().slice(0, 80);
+      const email = String(body.email || '').trim().toLowerCase().slice(0, 120);
+      if (!name) return json({ error: 'Give the admin’s name.' }, 400);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Give a working email address: the login code goes there.' }, 400);
+      if (await adminByEmail(env, email)) return json({ error: 'This email is already an admin.' }, 400);
+      const temp = newCode().toLowerCase();
+      await DB.prepare('INSERT INTO admins (name, email, pass_hash) VALUES (?, ?, ?)').bind(name, email, await sha256(temp)).run();
+      return json({ ok: true, password: temp });
+    }
+
+    if (path === '/api/admin/admins/remove' && method === 'POST') {
+      const me = await currentAdmin(request, env);
+      const id = Number(body.id) || 0;
+      if (me && me.id === id) return json({ error: 'You cannot remove yourself.' }, 400);
+      if ((await DB.prepare('SELECT COUNT(*) AS n FROM admins').first()).n <= 1) return json({ error: 'There must be at least one admin.' }, 400);
+      await DB.prepare('DELETE FROM admins WHERE id = ?').bind(id).run();
+      return json({ ok: true });
+    }
+
+    if (path === '/api/admin/admins/password' && method === 'POST') {
+      const me = await currentAdmin(request, env);
+      if (!me) return json({ error: 'Please log in.' }, 401);
+      if (!safeEq(await sha256(String(body.current || '')), me.pass_hash)) return json({ error: 'The current password is not right.' }, 400);
+      const nw = String(body.password || '');
+      if (nw.length < 10) return json({ error: 'Use at least 10 characters for the new password.' }, 400);
+      const h = await sha256(nw);
+      await DB.prepare('UPDATE admins SET pass_hash = ? WHERE id = ?').bind(h, me.id).run();
+      return json({ ok: true }, 200, { 'set-cookie': await cookieFor(env, adminPayload(Object.assign({}, me, { pass_hash: h }))) });
     }
 
     if (path === '/api/admin/subscribers' && method === 'GET') {
